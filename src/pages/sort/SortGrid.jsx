@@ -1,17 +1,16 @@
+//** SortGrid.jsx - main sorting grid for Q-Sort. opt dec 19 2026 */
+
+import { useState } from "react";
 import { DragDropContext } from "@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration";
+
+import useSettingsStore from "../../globalState/useSettingsStore";
+import useStore from "../../globalState/useStore";
+
 import move from "./move";
 import reorder from "./reorder";
 import SortColumn from "./SortColumn";
 import calculateDragResults from "./calculateDragResults";
-import useSettingsStore from "../../globalState/useSettingsStore";
-import useStore from "../../globalState/useStore";
 import useLocalStorage from "../../utilities/useLocalStorage";
-// import getListStyleHori from "./getListStyleHori";
-// import getItemStyleHori from "./getItemStyleHori";
-// import ReactHtmlParser from "html-react-parser";
-// import decodeHTML from "../../utilities/decodeHTML";
-// import React from "react";
-// import styled from "styled-components";
 
 /* eslint react/prop-types: 0 */
 
@@ -66,6 +65,7 @@ const SortGrid = (props) => {
     presortColumnStatements = [];
   }
   // LOCAL STATE
+  const [lastDroppedCard, setLastDroppedCard] = useState(null);
 
   // PERSISTENT STATE
   const [columnStatements, setColumnStatements] = useLocalStorage(
@@ -187,6 +187,7 @@ const SortGrid = (props) => {
 
         setProgressScoreAdditionalSort(completedPercent);
       }
+      setLastDroppedCard(result.draggableId);
     } catch (error) {
       console.log(error.message);
     }
@@ -205,10 +206,11 @@ const SortGrid = (props) => {
     return (
       <SortColumn
         key={columnId}
+        lastDroppedCard={lastDroppedCard}
         minHeight={qSortPattern[index] * (+cardHeight + 8)}
         maxCards={qSortPattern[index]}
         columnId={columnId}
-        columnStatementsArray={columnStatements.vCols[columnId]}
+        columnStatementsArray={columnStatements.vCols[columnId] ?? []}
         forcedSorts={configObj.warnOverloadedColumn}
         columnWidth={props.columnWidth}
         cardHeight={+cardHeight}
@@ -226,7 +228,10 @@ const SortGrid = (props) => {
   }); // end map of sort columns
 
   return (
-    <DragDropContext onDragEnd={onDragEnd}>
+    <DragDropContext
+      onDragStart={() => setLastDroppedCard(null)}
+      onDragEnd={onDragEnd}
+    >
       <div className="rootDiv">{columns}</div>
     </DragDropContext>
   );

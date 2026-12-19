@@ -1,248 +1,243 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
+import styled from "styled-components";
+import ReactHtmlParser from "html-react-parser";
 import SortGrid from "./SortGrid";
 import SortGridImages from "./SortGridImages";
-import styled from "styled-components";
-import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
 import SortHelpModal from "./SortHelpModal";
-import SortingFinishedModal from "../../utilities/SortingFinishedModal";
 import PreventSortNavModal from "./PreventSortNavModal";
 import OverloadedColumnModal from "./OverloadedColumnModal";
-import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
 import SortColGuides from "./SortColGuides";
+import SortingFinishedModal from "../../utilities/SortingFinishedModal";
+import PromptUnload from "../../utilities/PromptUnload";
+import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
+import decodeHTML from "../../utilities/decodeHTML";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
-import PromptUnload from "../../utilities/PromptUnload";
 
-// Debounce helper - returns a debounced function with a `.cancel()` method
-// so callers can clear any in-flight timer on unmount (prevents state
-// updates firing after the component has unmounted).
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+// Returns a debounced function with a `.cancel()` method so callers can clear
+// any in-flight timer on unmount.
 function debounce(fn, ms) {
   let timer;
   const debounced = (...args) => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
-      fn.apply(this, args);
+      fn(...args);
     }, ms);
   };
   debounced.cancel = () => clearTimeout(timer);
   return debounced;
 }
 
+// localStorage can throw (Safari private mode, blocked storage, quota), so
+// every access goes through these wrappers.
+function readStoredNumber(key) {
+  try {
+    const value = Number(localStorage.getItem(key));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    /* storage unavailable - non-fatal */
+  }
+}
+
+// Parses researcher-authored HTML into React nodes. Always hands the decoder
+// a string so undefined/null content can't throw.
+// NOTE: html-react-parser does not sanitize. If this content can ever come
+// from a source less trusted than the researcher, run it through DOMPurify
+// before parsing.
+function parseHtml(value) {
+  return ReactHtmlParser(decodeHTML(typeof value === "string" ? value : ""));
+}
+
+const getViewport = () => ({
+  height: window.innerHeight,
+  width: document.body.clientWidth,
+});
+
+/* -------------------------------------------------------------------------- */
+/* Store selectors                                                            */
+/* -------------------------------------------------------------------------- */
+
 const getLangObj = (state) => state.langObj;
 const getConfigObj = (state) => state.configObj;
 const getMapObj = (state) => state.mapObj;
 const getCardFontSizeSort = (state) => state.cardFontSizeSort;
+const getCardHeightSort = (state) => state.cardHeightSort;
 const getTopMargin = (state) => state.topMargin;
 const getSetPresortNoReturn = (state) => state.setPresortNoReturn;
 const getSetCurrentPage = (state) => state.setCurrentPage;
 const getSetTopMargin = (state) => state.setTopMargin;
 const getSetDisplayNextButton = (state) => state.setDisplayNextButton;
-const getCardHeightSort = (state) => state.cardHeightSort; // was `let`, never reassigned
+
+/* -------------------------------------------------------------------------- */
+/* Component                                                                  */
+/* -------------------------------------------------------------------------- */
 
 const Sort = () => {
   // GLOBAL STATE
   const langObj = useSettingsStore(getLangObj);
   const mapObj = useSettingsStore(getMapObj);
   const configObj = useSettingsStore(getConfigObj);
-  const imageSort = configObj.useImages;
-  let cardFontSize = useStore(getCardFontSizeSort);
+  const storeCardFontSize = useStore(getCardFontSizeSort);
+  const storeCardHeight = useStore(getCardHeightSort);
   const topMargin = useStore(getTopMargin);
   const setPresortNoReturn = useStore(getSetPresortNoReturn);
   const setCurrentPage = useStore(getSetCurrentPage);
   const setTopMargin = useStore(getSetTopMargin);
   const setDisplayNextButton = useStore(getSetDisplayNextButton);
-  // const setCardFontSize = useStore(getSetCardFontSize);
-  const qSortPattern = [...mapObj.qSortPattern];
-  let cardHeight = useStore(getCardHeightSort);
 
-  const cardHeightPersist = +localStorage.getItem("cardHeightSort");
-  const cardFontSizePersist = +localStorage.getItem("fontSizeSort");
-
-  if (cardHeightPersist) {
-    cardHeight = cardHeightPersist;
-  }
-  if (cardFontSizePersist) {
-    cardFontSize = cardFontSizePersist;
-  }
-
-  // force updates on window resize
-  const [dimensions, setDimensions] = useState({
-    height: window.innerHeight,
-    width: document.body.clientWidth,
-  });
-
-  // LOCAL STATE
-  const [columnWidth, setColumnWidth] = useState(150);
-
-  // set next button display
-  setDisplayNextButton(true);
-
+  const imageSort = configObj.useImages;
   const headerBarColor = configObj.headerBarColor;
   const fontColor = configObj.defaultFontColor;
 
-  const sortDisagreement =
-    ReactHtmlParser(decodeHTML(langObj.sortDisagreement)) || "";
-  const sortAgreement =
-    ReactHtmlParser(decodeHTML(langObj.sortAgreement)) || "";
-  const condOfInst = ReactHtmlParser(decodeHTML(langObj.condOfInst)) || "";
+  // Persisted card sizes (set elsewhere in the app) take precedence over the
+  // store values.
+  const cardHeight = readStoredNumber("cardHeightSort") ?? storeCardHeight;
+  const cardFontSize = readStoredNumber("fontSizeSort") ?? storeCardFontSize;
 
-  const qlength = qSortPattern.length;
+  // LOCAL STATE - viewport size, updated (debounced) on window resize
+  const [dimensions, setDimensions] = useState(getViewport);
 
-  const visibleWidthAdjust = useMemo(() => {
-    // less than -3
-    // -6 to +6
-    if (qlength > 12) {
-      return 170;
-    }
-    // -5 to +5
-    if (qlength > 10) {
-      return 145;
-    }
-    // -4 to +4
-    if (qlength > 8) {
-      return 120;
-    }
-    // -3 to +3
-    if (qlength > 6) {
-      return 96;
-    }
+  // DERIVED VALUES (computed during render, not stored in state)
+  const qlength = mapObj.qSortPattern?.length ?? 0;
+  const columnWidth = qlength > 0 ? dimensions.width / qlength : 0;
 
-    if (qlength > 0) {
-      return 70;
-    }
+  // Parse the HTML strings once per change instead of on every render.
+  const sortDisagreement = useMemo(
+    () => parseHtml(langObj.sortDisagreement),
+    [langObj.sortDisagreement],
+  );
+  const sortAgreement = useMemo(
+    () => parseHtml(langObj.sortAgreement),
+    [langObj.sortAgreement],
+  );
+  const condOfInst = useMemo(
+    () => parseHtml(langObj.condOfInst),
+    [langObj.condOfInst],
+  );
 
-    return 0;
-  }, [qlength]);
-
-  // page resize
+  // Show the "next" button on this page. Done in an effect so the global store
+  // isn't updated while this component is rendering.
   useEffect(() => {
-    // Guard against division by zero when qSortPattern is empty.
-    const columnWidth =
-      qSortPattern.length > 0 ? dimensions.width / qSortPattern.length : 0;
-    setColumnWidth(columnWidth);
+    setDisplayNextButton(true);
+  }, [setDisplayNextButton]);
 
-    const debouncedHandleResize = debounce(function handleResize() {
-      setDimensions({
-        height: window.innerHeight,
-        width: document.body.clientWidth,
-      });
-    }, 200);
+  // Subscribe to window resize once.
+  useEffect(() => {
+    const onResize = debounce(() => setDimensions(getViewport()), 200);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      onResize.cancel();
+    };
+  }, []);
 
-    window.addEventListener("resize", debouncedHandleResize);
+  // Keep the grid's top margin in sync with the real height of the fixed title
+  // bar. The height depends on how much the researcher wrote for the
+  // "conditions of instruction", the font size, and the window width, so it is
+  // measured rather than assumed. ResizeObserver covers all of those cases.
+  const titleBarRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = titleBarRef.current;
+    if (!el) return undefined;
+
+    const updateMargin = () => {
+      const height = el.offsetHeight + 20;
+      setTopMargin(height);
+      writeStored("sortGridMarginTop", height);
+    };
+
+    updateMargin();
+
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(updateMargin);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [setTopMargin]);
+
+  // Page bookkeeping: mark the page as visited and track time on page.
+  useEffect(() => {
+    const startTime = Date.now();
+    setPresortNoReturn(true);
+    setCurrentPage("sort");
+    writeStored("currentPage", "sort");
 
     return () => {
-      window.removeEventListener("resize", debouncedHandleResize);
-      // Cancel any debounce timer that's still pending when we unmount,
-      // so setDimensions can't fire on an unmounted component.
-      debouncedHandleResize.cancel();
-    };
-  }, [dimensions, qSortPattern.length, visibleWidthAdjust]);
-
-  useEffect(() => {
-    /* this should adjust the margin of the sort grid because I can't know
-     the size - it will depend on how much the researcher writes in the 
-     "conditions of instruction" section - so, I grab the height of titleBar 
-     after render and reset the margin
-    */
-    const sortGridMarginTop = +JSON.parse(
-      localStorage.getItem("sortGridMarginTop"),
-    );
-
-    const titleBarEl = document.getElementById("sortTitleBarContainer");
-    if (!titleBarEl) {
-      // Element not in the DOM (yet) - bail instead of throwing.
-      return;
-    }
-
-    let height = titleBarEl.clientHeight + 20;
-    height = +JSON.stringify(height);
-
-    const timer = setTimeout(() => {
-      if (sortGridMarginTop !== height) {
-        setTopMargin(height);
-        localStorage.setItem("sortGridMarginTop", JSON.stringify(height));
-      } else {
-        setTopMargin(+sortGridMarginTop);
-      }
-    }, 50);
-
-    // Clear the pending timeout on cleanup so overlapping effect runs
-    // (or an unmount) can't fire a stale setTopMargin call.
-    return () => clearTimeout(timer);
-  }, [condOfInst, configObj.condOfInstFontSize, setTopMargin]);
-
-  const startTimeRef = useRef(null);
-  useEffect(() => {
-    startTimeRef.current = Date.now();
-    const setStateAsync = async () => {
-      await setPresortNoReturn(true);
-      await setCurrentPage("sort");
-      localStorage.setItem("currentPage", "sort");
-    };
-    setStateAsync();
-    return () => {
-      calculateTimeOnPage(startTimeRef.current, "sortPage", "sortPage");
+      calculateTimeOnPage(startTime, "sortPage", "sortPage");
     };
   }, [setPresortNoReturn, setCurrentPage]);
 
+  const GridComponent = imageSort ? SortGridImages : SortGrid;
+  const gridId = imageSort ? "sortGridImages" : "sortGridDiv";
+
   return (
-    <React.Fragment>
+    <>
       <PromptUnload />
       <SortHelpModal />
       <PreventSortNavModal />
       <SortingFinishedModal />
       <OverloadedColumnModal />
-      <SortTitleBarContainer id="sortTitleBarContainer">
-        <SortTitleBar id="sortTitleBar" background={headerBarColor}>
+      <SortTitleBarContainer id="sortTitleBarContainer" ref={titleBarRef}>
+        <SortTitleBar id="sortTitleBar" $background={headerBarColor}>
           <Disagree>{sortDisagreement}</Disagree>
-          <CondOfInst fontSize={configObj.condOfInstFontSize}>
+          <CondOfInst $fontSize={configObj.condOfInstFontSize}>
             {condOfInst}
           </CondOfInst>
           <Agree>{sortAgreement}</Agree>
         </SortTitleBar>
         <SortColGuides columnWidth={columnWidth} />
       </SortTitleBarContainer>
-      <SortGridContainer marginTop={topMargin}>
-        {imageSort ? (
-          <SortGridImages
-            id="sortGridImages"
-            dimensions={dimensions}
-            cardFontSize={cardFontSize}
-            fontColor={fontColor}
-            columnWidth={columnWidth}
-            cardHeight={cardHeight}
-          />
-        ) : (
-          <SortGrid
-            id="sortGridDiv"
-            dimensions={dimensions}
-            cardFontSize={cardFontSize}
-            fontColor={fontColor}
-            columnWidth={columnWidth}
-            cardHeight={cardHeight}
-          />
-        )}
+      <SortGridContainer $marginTop={topMargin}>
+        <GridComponent
+          id={gridId}
+          dimensions={dimensions}
+          cardFontSize={cardFontSize}
+          fontColor={fontColor}
+          columnWidth={columnWidth}
+          cardHeight={cardHeight}
+        />
       </SortGridContainer>
-    </React.Fragment>
+    </>
   );
 };
 
 export default Sort;
 
+/* -------------------------------------------------------------------------- */
+/* Styles (transient `$` props keep them from leaking to the DOM)             */
+/* -------------------------------------------------------------------------- */
+
 const SortTitleBarContainer = styled.div`
   display: flex;
   flex-direction: column;
-  width: 100vw;
   position: fixed;
   top: 0;
-
+  left: 0;
+  right: 0;
   z-index: 999;
 `;
 
 const SortTitleBar = styled.div`
-  width: 100vw;
+  width: 100%;
+  box-sizing: border-box;
   padding-left: 1.5vw;
   padding-right: 1.5vw;
   padding-bottom: 5px;
@@ -250,13 +245,13 @@ const SortTitleBar = styled.div`
   grid-template-columns: 15% 1fr 15%;
   color: black;
   font-weight: bold;
-  background-color: ${(props) => props.background};
+  background-color: ${(props) => props.$background};
 `;
 
 const CondOfInst = styled.div`
   color: white;
   max-width: 80vw;
-  font-size: ${(props) => `${props.fontSize}px`};
+  font-size: ${(props) => `${props.$fontSize}px`};
   padding: 5px;
   border-radius: 5px;
   text-align: center;
@@ -281,7 +276,6 @@ const Disagree = styled.div`
 `;
 
 const SortGridContainer = styled.div`
-  margin-top: ${(props) => `${props.marginTop}px`};
-  margin-bottom: 250px;
-  /* background-color: #83cafe; */
+  margin-top: ${(props) => `${props.$marginTop}px`};
+  padding-bottom: 250px;
 `;

@@ -1,14 +1,18 @@
+//** SortColumn.jsx - A single column in the main sorting grid. opt 2026-12-19*/
+
+import styled, { keyframes, css } from "styled-components";
 import React, { useEffect } from "react";
 import {
   Droppable,
   Draggable,
 } from "@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration";
-import styled from "styled-components";
+
+import useStore from "../../globalState/useStore";
+
 import getItemStyle from "./getItemStyle";
 import getListStyle from "./getListStyle";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
-import useStore from "../../globalState/useStore";
 
 /* eslint react/prop-types: 0 */
 
@@ -51,6 +55,8 @@ const SortColumn = (props) => {
           <DroppableColDiv
             id="DroppableColDiv"
             ref={provided.innerRef}
+            {...provided.droppableProps}
+            $minHeight={Math.max(props.minHeight || 0, +cardHeight + 8)}
             style={getListStyle(
               snapshot.isDraggingOver,
               props,
@@ -79,6 +85,10 @@ const SortColumn = (props) => {
                   {(provided, snapshot) => (
                     <StatementDiv
                       id="StatementDiv"
+                      $justDropped={
+                        props.lastDroppedCard === item.id &&
+                        !snapshot.isDragging
+                      }
                       ref={provided.innerRef}
                       {...provided.draggableProps}
                       {...provided.dragHandleProps}
@@ -120,6 +130,25 @@ const SortColumnsDiv = styled.div`
 
 const DroppableColDiv = styled.div`
   justify-items: center;
+  min-height: ${(props) => props.$minHeight}px;
+  width: 100%;
+  box-sizing: border-box;
+`;
+
+const cardDropAnimation = keyframes`
+  0% {
+    scale: 1.04;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+
+  60% {
+    scale: 0.99;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.10);
+  }
+
+  100% {
+    scale: 1;
+  }
 `;
 
 const StatementDiv = styled.div`
@@ -130,4 +159,14 @@ const StatementDiv = styled.div`
   height: ${(props) => `${props.cardHeight}px`};
   font-size: calc(${(props) => props.fontSize}px + 1.3vw);
   justify-content: center;
+
+  ${(props) =>
+    props.$justDropped &&
+    css`
+      animation: ${cardDropAnimation} 250ms ease-out;
+    `}
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
