@@ -1,3 +1,5 @@
+// ** checkForColumnOverload.js - Checks for column overload in the sorting grid. opt 2026-12-19*/
+
 import useStore from "../../globalState/useStore";
 
 const checkForColumnOverload = (
@@ -5,7 +7,7 @@ const checkForColumnOverload = (
   forcedSorts,
   totalStatements,
   qSortPattern,
-  qSortHeaderNumbers
+  qSortHeaderNumbers,
 ) => {
   if (forcedSorts === true) {
     const tempArray = [];
@@ -28,9 +30,11 @@ const checkForColumnOverload = (
     }
   }
 
-  const numSortedStatements = columnLengthCheckArray.reduce(function (acc, val) {
-    return acc + val;
-  });
+  const numSortedStatements = columnLengthCheckArray.reduce(
+    function (acc, val) {
+      return acc + val;
+    },
+  );
 
   useStore.setState({ numSortedStatements: numSortedStatements });
 
@@ -46,3 +50,5 @@ const checkForColumnOverload = (
 };
 
 export default checkForColumnOverload;
+
+export { getColumnOverloadState } from "./sortGridHelpers.js";

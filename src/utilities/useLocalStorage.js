@@ -1,40 +1,54 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-function useLocalStorage(key, initialValue) {
-  // State to store our value
+// The key should remain stable for the lifetime of the mounted consumer.
+// The optional validator allows SortGrid to reject an invalid saved shape.
+function useLocalStorage(key, initialValue, validate = () => true) {
+  const resolve = () =>
+    typeof initialValue === "function" ? initialValue() : initialValue;
+
   const [storedValue, setStoredValue] = useState(() => {
     try {
-      // Get from local storage by key
       const item = window.localStorage.getItem(key);
-      if (item === null) {
-        // If no item exists, initialize it with the initial value.
-        const resolved =
-          initialValue instanceof Function ? initialValue() : initialValue;
-        window.localStorage.setItem(key, JSON.stringify(resolved));
-        return resolved;
+      if (item !== null) {
+        const parsed = JSON.parse(item);
+        if (validate(parsed)) return parsed;
       }
-      // Parse stored JSON
-      return JSON.parse(item);
     } catch (error) {
-      console.log(error);
-      return initialValue instanceof Function ? initialValue() : initialValue;
+      console.error(`Error reading localStorage: ${key}`, error);
     }
+    return resolve();
   });
 
-  // Return a wrapped version of useState's setter function
-  const setValue = (value) => {
+  const latestValue = useRef(storedValue);
+
+  // Persist initialization after commit, not during rendering.
+  useEffect(() => {
     try {
-      // Allow value to be a function so we have the same API as useState
-      const valueToStore =
-        value instanceof Function ? value(storedValue) : value;
-      // Save state
-      setStoredValue(valueToStore);
-      // Save to local storage
-      window.localStorage.setItem(key, JSON.stringify(valueToStore));
+      const serialized = JSON.stringify(latestValue.current);
+      if (serialized !== window.localStorage.getItem(key)) {
+        window.localStorage.setItem(key, serialized);
+      }
     } catch (error) {
-      console.log(error);
+      console.error(`Error initializing localStorage: ${key}`, error);
     }
-  };
+  }, [key]);
+
+  const setValue = useCallback(
+    (value) => {
+      const next =
+        typeof value === "function" ? value(latestValue.current) : value;
+      latestValue.current = next;
+      setStoredValue(() => next);
+      // Preserve the old hook's synchronous persistence contract, while
+      // resolving consecutive functional updates against the latest value.
+      try {
+        window.localStorage.setItem(key, JSON.stringify(next));
+      } catch (error) {
+        console.error(`Error writing localStorage: ${key}`, error);
+      }
+    },
+    [key],
+  );
 
   return [storedValue, setValue];
 }

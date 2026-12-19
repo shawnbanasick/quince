@@ -1,18 +1,19 @@
-//** getListStyle.js - Returns the style for a sort column based on its state opt 2026-12-19*/
+// Keep the original positional arguments for other potential callers.
+// Explicit width and minimum height keep empty columns visible and droppable.
 const getListStyle = (
   isDraggingOver,
   props,
-  forcedSorts,
-  columnWidth,
-  columnColor,
+  forcedSorts = props.forcedSorts,
+  columnWidth = props.columnWidth,
+  columnColor = props.columnColor,
 ) => {
-  // forcedSorts is "warnOverloadedColumn" in configObj
-  let isUnderMaxCards;
-  if (forcedSorts === true) {
-    isUnderMaxCards = props.columnStatementsArray.length <= props.maxCards;
-  } else {
-    isUnderMaxCards = true;
-  }
+  const isUnderMaxCards =
+    forcedSorts !== true ||
+    (props.columnStatementsArray?.length ?? 0) <= props.maxCards;
+  const minHeight = Math.max(
+    (Number(props.minHeight) || 0) - 12,
+    (Number(props.cardHeight) || 0) + 8,
+  );
 
   return {
     background: isDraggingOver
@@ -20,14 +21,12 @@ const getListStyle = (
       : isUnderMaxCards
         ? columnColor
         : "#F4BB44",
+    width: columnWidth,
     minWidth: columnWidth,
     maxWidth: columnWidth,
-
-    minHeight: Math.max(props.minHeight - 12, +props.cardHeight + 8),
-
+    minHeight,
     boxSizing: "border-box",
     flexShrink: 0,
-
     marginTop: 0,
     marginRight: 0,
     marginBottom: 0,

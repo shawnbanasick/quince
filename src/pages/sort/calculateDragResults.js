@@ -1,4 +1,4 @@
-//** Calculates the result of a drag operation in the main sorting grid. (not for images) */
+//** Calculates the result of a drag operation in the main sorting grid. (not for images)  opt 2026-12-19*/
 
 const parseColumnValue = (droppableId) => {
   // "column3" -> 3, "columnN4" -> -4

@@ -27,3 +27,5 @@ const reorder = (
 };
 
 export default reorder;
+
+export { reorderColumn } from "./sortGridHelpers.js";

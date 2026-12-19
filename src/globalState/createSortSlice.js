@@ -25,6 +25,8 @@ const createSortSlice = (set) => ({
   triggerMobileSortHelpModal: true,
   triggerMobileSortScrollBottomModal: false,
   hasScrolledToBottomSort: false,
+  overloadedColumns: [],
+  numSortedStatements: 0,
 
   setHasScrolledToBottomSort: (inputValue) => {
     set(() => ({ hasScrolledToBottomSort: inputValue }));

@@ -1,24 +1,21 @@
 //** SortColumn.jsx - A single column in the main sorting grid. opt 2026-12-19*/
 
-import styled, { keyframes, css } from "styled-components";
 import React, { useEffect } from "react";
 import {
   Droppable,
   Draggable,
 } from "@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration";
-
-import useStore from "../../globalState/useStore";
-
+import styled, { keyframes, css } from "styled-components";
 import getItemStyle from "./getItemStyle";
 import getListStyle from "./getListStyle";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
+import useStore from "../../globalState/useStore";
 
 /* eslint react/prop-types: 0 */
 
-// Syncs "which column is being dragged over" into global state.
-// Isolated in its own component so the setState calls happen in an
-// effect (after commit) instead of during SortColumn's render.
+const EMPTY_CARDS = [];
+
 const DragOverSync = ({ isDraggingOver, columnId, sortValue }) => {
   useEffect(() => {
     if (isDraggingOver) {
@@ -39,31 +36,34 @@ const SortColumn = (props) => {
     cardHeight,
     columnId,
     sortValue,
-    columnStatementsArray,
+    columnStatementsArray = EMPTY_CARDS,
     columnColor,
     cardFontSize,
     greenCardColor,
     yellowCardColor,
     pinkCardColor,
     fontColor,
+    lastDroppedCard,
   } = props;
 
   return (
-    <SortColumnsDiv id="sortColumnsDiv">
-      <Droppable id="ColDroppable" droppableId={columnId} direction="vertical">
+    <SortColumnsDiv
+      className="sortColumnsDiv"
+      id={`sortColumnsDiv-${columnId}`}
+    >
+      <Droppable droppableId={columnId} direction="vertical">
         {(provided, snapshot) => (
           <DroppableColDiv
-            id="DroppableColDiv"
+            className="DroppableColDiv"
+            id={`DroppableColDiv-${columnId}`}
             ref={provided.innerRef}
             {...provided.droppableProps}
-            $minHeight={Math.max(props.minHeight || 0, +cardHeight + 8)}
             style={getListStyle(
               snapshot.isDraggingOver,
-              props,
+              { ...props, columnStatementsArray },
               forcedSorts,
               columnWidth,
               columnColor,
-              cardHeight,
             )}
           >
             <DragOverSync
@@ -84,16 +84,17 @@ const SortColumn = (props) => {
                 >
                   {(provided, snapshot) => (
                     <StatementDiv
-                      id="StatementDiv"
-                      $justDropped={
-                        props.lastDroppedCard === item.id &&
-                        !snapshot.isDragging
-                      }
+                      className="StatementDiv"
+                      id={`StatementDiv-${item.id}`}
+                      data-statement-id={item.id}
                       ref={provided.innerRef}
                       {...provided.draggableProps}
                       {...provided.dragHandleProps}
-                      cardHeight={cardHeight}
-                      fontSize={cardFontSize}
+                      $cardHeight={cardHeight}
+                      $fontSize={cardFontSize}
+                      $justDropped={
+                        lastDroppedCard === item.id && !snapshot.isDragging
+                      }
                       style={getItemStyle(
                         snapshot.isDragging,
                         provided.draggableProps.style,
@@ -126,13 +127,15 @@ export default React.memo(SortColumn);
 const SortColumnsDiv = styled.div`
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 `;
 
 const DroppableColDiv = styled.div`
   justify-items: center;
-  min-height: ${(props) => props.$minHeight}px;
-  width: 100%;
-  box-sizing: border-box;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
 `;
 
 const cardDropAnimation = keyframes`
@@ -140,12 +143,10 @@ const cardDropAnimation = keyframes`
     scale: 1.04;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
   }
-
   60% {
     scale: 0.99;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.10);
   }
-
   100% {
     scale: 1;
   }
@@ -156,9 +157,20 @@ const StatementDiv = styled.div`
   width: 96%;
   margin-left: 2%;
   margin-bottom: 5px !important;
-  height: ${(props) => `${props.cardHeight}px`};
-  font-size: calc(${(props) => props.fontSize}px + 1.3vw);
+  height: ${(props) => props.$cardHeight}px;
+  font-size: calc(${(props) => props.$fontSize}px + 1.3vw);
   justify-content: center;
+  cursor: grab;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2684ff;
+    outline-offset: 2px;
+  }
 
   ${(props) =>
     props.$justDropped &&

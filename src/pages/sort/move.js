@@ -90,3 +90,5 @@ const move = (
 };
 
 export default move;
+
+export { moveCard } from "./sortGridHelpers.js";
