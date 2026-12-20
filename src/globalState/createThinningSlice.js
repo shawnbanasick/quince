@@ -96,7 +96,7 @@ const createThinningSlice = (set) => ({
     set(() => ({ isRightSideFinished: bool }));
   },
   setTriggerConfirmationFinishedModal: (bool) => {
-    set(() => ({ triggerConfirmationModal: bool }));
+    set(() => ({ triggerConfirmationFinishedModal: bool }));
   },
   setIsConfirmationFinished: (bool) => {
     set(() => ({ isConfirmationFinished: bool }));

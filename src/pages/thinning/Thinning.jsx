@@ -1,339 +1,273 @@
-import { useEffect, useRef } from "react";
+// ** opt 2026-12-20 */
+
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
-import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
-import decodeHTML from "../../utilities/decodeHTML";
-import ReactHtmlParser from "html-react-parser";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
-import PromptUnload from "../../utilities/PromptUnload";
-import finishThinningSorts from "./finishThinningSorts";
+import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
 import ConfirmationModal from "./ConfirmationModal";
 import ThinningPreventNavModal from "./ThinningPreventNavModal";
-import Instructions from "./Instructions";
-import moveSelectedNegCards from "./moveSelectedNegCards";
-import moveSelectedPosCards from "./moveSelectedPosCards";
-import useLocalStorage from "../../utilities/useLocalStorage";
 import ThinHelpModal from "./ThinHelpModal";
+import Instructions from "./Instructions";
+import parseTranslation from "./parseTranslation";
+import {
+  loadThinningState,
+  saveThinningState,
+  toggleCard,
+  completeStep,
+  completeThinning,
+} from "./thinningState.js";
 
-/* eslint react/prop-types: 0 */
+const getInstructions = (step, lang) => {
+  if (!step) return {};
+  const positive = step.side === "right";
+  const first = step.iteration === 1;
+  return {
+    part1: first
+      ? parseTranslation(
+          positive
+            ? lang?.initialInstructionPart1
+            : lang?.initialInstructionPartNeg1,
+        )
+      : "",
+    part2:
+      !first && positive ? parseTranslation(lang?.initialInstructionPart2) : "",
+    part3:
+      !first && !positive
+        ? parseTranslation(lang?.initialInstructionPartNeg2)
+        : parseTranslation(lang?.initialInstructionPart3),
+  };
+};
 
-const getLangObj = (state) => state.langObj;
-const getConfigObj = (state) => state.configObj;
-const getSetProgressScore = (state) => state.setProgressScore;
-const getSetCurrentPage = (state) => state.setCurrentPage;
-const getSetDisplayNextButton = (state) => state.setDisplayNextButton;
-const getSetIsThinningFinished = (state) => state.setIsThinningFinished;
-const getIsLeftSideFinished = (state) => state.isLeftSideFinished;
-const getIsRightSideFinished = (state) => state.isRightSideFinished;
-const getCardFontSizeThin = (state) => state.cardFontSizeThin;
-const getCardHeightThin = (state) => state.cardHeightThin;
-
-function safeParse(key, fallback) {
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw === null ? fallback : JSON.parse(raw);
-  } catch (error) {
-    console.log(error);
-    return fallback;
-  }
+// Keep all navigation flags synchronized with persisted state, not the
+// independently initialized flags in the store's individual slices.
+function syncNavigation(state, failed = false) {
+  const ready = !failed && Boolean(state);
+  const complete = ready && state.status === "complete";
+  useStore.setState({
+    isThinningFinished: complete,
+    isLeftSideFinished:
+      ready && !state.steps.some((step) => step.side === "left"),
+    isRightSideFinished:
+      ready && !state.steps.some((step) => step.side === "right"),
+  });
 }
 
-const Thinning = () => {
-  // GLOBAL STATE
-  const langObj = useSettingsStore(getLangObj);
-  const configObj = useSettingsStore(getConfigObj);
-  const setProgressScore = useStore(getSetProgressScore);
-  const setCurrentPage = useStore(getSetCurrentPage);
-  const setDisplayNextButton = useStore(getSetDisplayNextButton);
-  const setIsThinningFinished = useStore(getSetIsThinningFinished);
-  const isLeftSideFinished = useStore(getIsLeftSideFinished);
-  const isRightSideFinished = useStore(getIsRightSideFinished);
-  const cardFontSizeThin = useStore(getCardFontSizeThin);
-  const cardHeightThin = useStore(getCardHeightThin);
+export default function Thinning() {
+  const lang = useSettingsStore((state) => state.langObj);
+  const config = useSettingsStore((state) => state.configObj);
+  const setCurrentPage = useStore((state) => state.setCurrentPage);
+  const setProgressScore = useStore((state) => state.setProgressScore);
+  const setDisplayNextButton = useStore((state) => state.setDisplayNextButton);
+  const fontSize = useStore((state) => state.cardFontSizeThin);
+  const cardHeight = useStore((state) => state.cardHeightThin);
+  const [state, setState] = useState(null);
+  const [error, setError] = useState("");
+  const current = useRef(null);
+  const busy = useRef(false);
+  const failed = useRef(false);
 
-  // Get language object values
-  let initialInstructionPart1 =
-    ReactHtmlParser(decodeHTML(langObj.initialInstructionPart1)) || "";
-  let initialInstructionPartNeg1 =
-    ReactHtmlParser(decodeHTML(langObj.initialInstructionPartNeg1)) || "";
-  let initialInstructionPartNeg2 =
-    ReactHtmlParser(decodeHTML(langObj.initialInstructionPartNeg2)) || "";
-  let initialInstructionPart2 =
-    ReactHtmlParser(decodeHTML(langObj.initialInstructionPart2)) || "";
-  let initialInstructionPart3 =
-    ReactHtmlParser(decodeHTML(langObj.initialInstructionPart3)) || "";
-  let thinPageTitle = ReactHtmlParser(decodeHTML(langObj.thinPageTitle)) || "";
-  let thinPageSubmitButton =
-    ReactHtmlParser(decodeHTML(langObj.thinPageSubmitButton)) || "";
-  let finalInstructions =
-    ReactHtmlParser(decodeHTML(langObj.finalInstructions)) || "";
+  const publish = (next) => {
+    current.current = next;
+    failed.current = false;
+    setState(next);
+    setError("");
+    syncNavigation(next);
+    setDisplayNextButton(true);
+  };
+
+  const reportError = (cause) => {
+    console.error("Thinning could not be saved.", cause);
+    failed.current = true;
+    setError(
+      "Unable to load or save the thinning data. Please try again. If the problem continues, contact the researcher before proceeding.",
+    );
+    syncNavigation(null, true);
+    setDisplayNextButton(false);
+  };
+
+  const initialize = () => {
+    try {
+      let next = loadThinningState();
+      if (next.status !== "complete" && next.steps.length === 0) {
+        next = saveThinningState(completeThinning(next));
+      }
+      publish(next);
+    } catch (cause) {
+      reportError(cause);
+    }
+  };
 
   useEffect(() => {
-    const handleBeforeUnload = (event) => {
-      if (isRightSideFinished === false || isLeftSideFinished === false) {
-        event.preventDefault();
-        event.returnValue = ""; // For legacy browsers
+    // Strict Mode may repeat mount effects; committed completion is recovered
+    // without randomly placing the same statements a second time.
+    initialize();
+    // Only initialize once per mount; Retry explicitly calls initialize.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let start = Date.now();
+    let sessionId;
+    try {
+      sessionId = localStorage.getItem("sessionId");
+      localStorage.setItem("currentPage", "thin");
+      setCurrentPage("thin");
+      setProgressScore(35);
+    } catch (cause) {
+      console.error("Unable to initialize thinning page tracking.", cause);
+    }
+    const flush = () => {
+      if (start === null) return;
+      const started = start;
+      start = null;
+      try {
+        if (localStorage.getItem("sessionId") === sessionId) {
+          calculateTimeOnPage(started, "thinningPage", "thinningPage");
+        }
+      } catch (cause) {
+        console.error("Unable to record thinning duration.", cause);
       }
     };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+    const resume = () => {
+      if (start === null) start = Date.now();
     };
-  }, [isLeftSideFinished, isRightSideFinished]);
-
-  // *******************************
-  // **** Local State Variables *******************************************
-  // *******************************
-
-  let [selectedNegItems, setSelectedNegItems] = useLocalStorage(
-    "selectedNegItems",
-    safeParse("negSorted", []),
-  );
-  let [selectedPosItems, setSelectedPosItems] = useLocalStorage(
-    "selectedPosItems",
-    safeParse("posSorted", []),
-  );
-
-  let [displayControllerArray, setDisplayControllerArray] = useLocalStorage(
-    "thinDisplayControllerArray",
-    safeParse("thinDisplayControllerArray", []),
-  );
-
-  let instructionsRef = useRef({ part1: "", part2: "", part3: "" });
-
-  let hasFinishedRef = useRef(false);
-
-  // *******************************************************
-  // *** Display ****************************************
-  // *******************************************************
-  let cards;
-
-  // detect display side
-  if (displayControllerArray[0]?.side === "right") {
-    if (displayControllerArray[0]?.iteration === 1) {
-      instructionsRef.current = {
-        part1: initialInstructionPart1,
-        part2: "",
-        part3: initialInstructionPart3,
-      };
-    }
-    if (displayControllerArray[0]?.iteration > 1) {
-      instructionsRef.current = {
-        part1: "",
-        part2: initialInstructionPart2,
-        part3: initialInstructionPart3,
-      };
-    }
-    cards = [...selectedPosItems];
-  }
-
-  if (displayControllerArray[0]?.side === "left") {
-    if (displayControllerArray[0]?.iteration === 1) {
-      instructionsRef.current = {
-        part1: initialInstructionPartNeg1,
-        part2: "",
-        part3: initialInstructionPart3,
-      };
-    }
-    if (displayControllerArray[0]?.iteration > 1) {
-      instructionsRef.current = {
-        part1: "",
-        part2: initialInstructionPartNeg2,
-        part3: initialInstructionPart3,
-      };
-    }
-    cards = [...selectedNegItems];
-  }
-
-  // *** if display finished
-  // showMain is now purely derived from state, no side effects here.
-  let showMain = displayControllerArray.length > 0;
-
-  // ********************************************************
-  // *** EVENT HANDLING *************************************
-  // ********************************************************
-
-  // todo *** HANDLE BOX CLICK ***
-  //
-  const handleClick = (e) => {
-    let targetcol = e.currentTarget.getAttribute("data-targetcol");
-    let clickedId = e.currentTarget.dataset.id;
-
-    let updatedCards = cards.map((item) =>
-      item.id === clickedId
-        ? { ...item, targetcol, selected: !item.selected }
-        : item,
-    );
-
-    if (displayControllerArray[0]?.side === "right") {
-      setSelectedPosItems(updatedCards);
-    }
-    if (displayControllerArray[0]?.side === "left") {
-      setSelectedNegItems(updatedCards);
-    }
-  };
-
-  const handleConfirm = () => {
-    if (displayControllerArray[0]?.side === "right") {
-      let currentSelectedPosItems = selectedPosItems.filter(
-        (item) => item.selected === true,
-      );
-      let nextSelectedPosItemsSet = selectedPosItems.filter(
-        (item) => item.selected !== true,
-      );
-      localStorage.setItem(
-        "posSorted",
-        JSON.stringify(nextSelectedPosItemsSet),
-      );
-      moveSelectedPosCards(currentSelectedPosItems);
-      let nextDisplayControllerArray = displayControllerArray.slice(1);
-      setDisplayControllerArray(nextDisplayControllerArray);
-      setSelectedPosItems(nextSelectedPosItemsSet);
-      return;
-    }
-
-    if (displayControllerArray[0]?.side === "left") {
-      let currentSelectedNegItems = selectedNegItems.filter(
-        (item) => item.selected === true,
-      );
-      let nextSelectedNegItemsSet = selectedNegItems.filter(
-        (item) => item.selected !== true,
-      );
-      localStorage.setItem(
-        "negSorted",
-        JSON.stringify(nextSelectedNegItemsSet),
-      );
-      moveSelectedNegCards(currentSelectedNegItems);
-      let nextDisplayControllerArray = displayControllerArray.slice(1);
-      setDisplayControllerArray(nextDisplayControllerArray);
-      setSelectedNegItems(nextSelectedNegItemsSet);
-      return;
-    }
-  };
-
-  let selectedStatementsNum = 0;
-
-  let requiredNum = Math.min(
-    displayControllerArray[0]?.maxNum ?? 0,
-    (cards || []).length,
-  );
-
-  // set TIME-ON-PAGE records
-  const startTimeRef = useRef(null);
-  useEffect(() => {
-    startTimeRef.current = Date.now();
-    const setStateAsync = async () => {
-      await setCurrentPage("thin");
-      localStorage.setItem("currentPage", "thin");
-      await setProgressScore(35);
-    };
-    setStateAsync();
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("pageshow", resume);
     return () => {
-      calculateTimeOnPage(startTimeRef.current, "thinningPage", "thinningPage");
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pageshow", resume);
+      flush();
     };
   }, [setCurrentPage, setProgressScore]);
 
+  // One browser unload guard; do not also mount PromptUnload on this page.
   useEffect(() => {
-    setDisplayNextButton(true);
-  }, [displayControllerArray, setDisplayNextButton]);
+    const beforeUnload = (event) => {
+      if (!failed.current && current.current?.status === "complete") return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, []);
 
-  useEffect(() => {
-    if (displayControllerArray.length === 0 && !hasFinishedRef.current) {
-      hasFinishedRef.current = true;
+  const step = state?.steps[0];
+  const cards = step ? (step.side === "right" ? state.pos : state.neg) : [];
+  const selectedNum = cards.filter((card) => card.selected === true).length;
+  const requiredNum = step?.maxNum ?? 0;
 
-      let finalSortColData = safeParse("finalSortColData", null);
-      let newCols = safeParse("newCols", null);
-      let completedCols = finishThinningSorts(newCols, finalSortColData);
-      localStorage.setItem("columnStatements", JSON.stringify(completedCols));
-
-      const timer = setTimeout(() => {
-        setIsThinningFinished(true);
-      }, 50);
-
-      return () => clearTimeout(timer);
-    }
-  }, [displayControllerArray, setIsThinningFinished]);
-
-  let assessedStatements = (cards || []).map((item) => {
-    if (item.selected === true) {
-      selectedStatementsNum = selectedStatementsNum + 1;
-    }
+  const isCurrentStep = (displayedStep) => {
+    const latest = current.current?.steps[0];
     return (
-      <Card
-        onClick={handleClick}
-        id={item.id}
-        key={item.id}
-        side={displayControllerArray[0]?.side}
-        fontSize={cardFontSizeThin}
-        cardHeight={cardHeightThin}
-        color={item.color}
-        selected={item.selected}
-        data-targetcol={displayControllerArray[0]?.targetCol}
-        data-max={requiredNum}
-        data-selected={item.selected}
-        data-id={item.id}
-      >
-        {item.statement}
-      </Card>
+      latest &&
+      displayedStep &&
+      latest.side === displayedStep.side &&
+      latest.targetCol === displayedStep.targetCol &&
+      latest.iteration === displayedStep.iteration &&
+      latest.maxNum === displayedStep.maxNum
     );
-  });
+  };
 
-  if (showMain === true) {
-    return (
-      <>
-        <PromptUnload />
-        <ConfirmationModal />
-        <ThinningPreventNavModal />
-        <ThinHelpModal />
-        <Header background={configObj.headerBarColor}>
-          <HeaderTitle>{thinPageTitle}</HeaderTitle>
-        </Header>
-        <MainContent>
+  const handleClick = (id, displayedStep) => {
+    if (busy.current || failed.current || !isCurrentStep(displayedStep)) return;
+    busy.current = true;
+    try {
+      publish(saveThinningState(toggleCard(current.current, id)));
+    } catch (cause) {
+      reportError(cause);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const handleConfirm = (displayedStep) => {
+    const latest = current.current;
+    if (busy.current || failed.current || !isCurrentStep(displayedStep)) return;
+    const pool = displayedStep.side === "right" ? latest.pos : latest.neg;
+    if (
+      pool.filter((card) => card.selected === true).length !==
+      displayedStep.maxNum
+    )
+      return;
+    busy.current = true;
+    try {
+      let next = completeStep(latest);
+      if (next.steps.length === 0) next = completeThinning(next);
+      publish(saveThinningState(next));
+    } catch (cause) {
+      reportError(cause);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  return (
+    <>
+      <ConfirmationModal />
+      <ThinningPreventNavModal />
+      <ThinHelpModal />
+      <Header $background={config?.headerBarColor}>
+        <HeaderTitle>{parseTranslation(lang?.thinPageTitle)}</HeaderTitle>
+      </Header>
+      <MainContent>
+        {error ? (
+          <FinalInstructionsContainer>
+            <FinalInstructionsText role="alert">
+              <p>{parseTranslation(lang?.thinningSaveError) || error}</p>
+              <ActionButton type="button" $isActive onClick={initialize}>
+                {parseTranslation(lang?.thinningRetryButton) || "Try again"}
+              </ActionButton>
+            </FinalInstructionsText>
+          </FinalInstructionsContainer>
+        ) : step ? (
           <ContentContainer>
             <InstructionsSection>
               <Instructions
-                part1={instructionsRef.current.part1}
-                part2={instructionsRef.current.part2}
-                part3={instructionsRef.current.part3}
+                {...getInstructions(step, lang)}
                 maxNum={requiredNum}
-                selectedNum={selectedStatementsNum}
+                selectedNum={selectedNum}
               />
               <ActionButton
-                onClick={handleConfirm}
-                disabled={selectedStatementsNum !== requiredNum}
-                isActive={selectedStatementsNum === requiredNum}
+                type="button"
+                onClick={() => handleConfirm(step)}
+                disabled={selectedNum !== requiredNum}
+                $isActive={selectedNum === requiredNum}
               >
-                {thinPageSubmitButton}
+                {parseTranslation(lang?.thinPageSubmitButton)}
               </ActionButton>
             </InstructionsSection>
-            <CardsGrid>{assessedStatements}</CardsGrid>
+            <CardsGrid>
+              {cards.map((item) => (
+                <Card
+                  key={item.id}
+                  type="button"
+                  aria-pressed={item.selected === true}
+                  onClick={() => handleClick(item.id, step)}
+                  $side={step.side}
+                  $fontSize={fontSize}
+                  $cardHeight={cardHeight}
+                  $selected={item.selected === true}
+                >
+                  {item.selected && (
+                    <SelectionMark aria-hidden="true">✓</SelectionMark>
+                  )}
+                  <CardText>{item.statement}</CardText>
+                </Card>
+              ))}
+            </CardsGrid>
           </ContentContainer>
-        </MainContent>
-      </>
-    );
-  } else {
-    return (
-      <>
-        <PromptUnload />
-        <ConfirmationModal />
-        <ThinningPreventNavModal />
-        <ThinHelpModal />
-        <Header background={configObj.headerBarColor}>
-          <HeaderTitle>{thinPageTitle}</HeaderTitle>
-        </Header>
-        <MainContent>
+        ) : state?.status === "complete" ? (
           <FinalInstructionsContainer>
-            <FinalInstructionsText>{finalInstructions}</FinalInstructionsText>
+            <FinalInstructionsText>
+              {parseTranslation(lang?.finalInstructions)}
+            </FinalInstructionsText>
           </FinalInstructionsContainer>
-        </MainContent>
-      </>
-    );
-  }
-};
-
-export default Thinning;
+        ) : null}
+      </MainContent>
+    </>
+  );
+}
 
 const sideTheme = {
   right: {
@@ -356,12 +290,12 @@ const sideTheme = {
 const getTheme = (side) => sideTheme[side] || sideTheme.neutral;
 
 const Header = styled.header`
-  position: fixed;
+  position: sticky;
   top: 0;
   left: 0;
   right: 0;
   z-index: 1000;
-  background: ${(props) => props.background};
+  background: ${(props) => props.$background};
   backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
@@ -386,12 +320,12 @@ const HeaderTitle = styled.h1`
 `;
 
 const MainContent = styled.main`
-  padding-top: 60px; /* Account for fixed header */
+  padding-top: 0;
   min-height: 100vh;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
 
   @media (max-width: 768px) {
-    padding-top: 70px;
+    padding-top: 0;
   }
 `;
 
@@ -419,7 +353,8 @@ const InstructionsSection = styled.section`
   border: 1px solid rgba(226, 232, 240, 0.8);
   display: flex;
   flex-direction: column;
-  height: 400px;
+  min-height: 400px;
+  height: auto;
   align-items: center;
   gap: 1.5rem;
   text-align: center;
@@ -432,28 +367,28 @@ const InstructionsSection = styled.section`
 
 const ActionButton = styled.button`
   background: ${(props) =>
-    props.isActive
+    props.$isActive
       ? "linear-gradient(135deg, #367ab7 0%, #367ab7 100%)"
       : "linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%)"};
-  color: ${(props) => (props.isActive ? "white" : "#6b7280")};
+  color: ${(props) => (props.$isActive ? "white" : "#6b7280")};
   border: none;
   border-radius: 12px;
   padding: 0.75rem 2rem;
   font-size: 1.1rem;
   font-weight: 600;
-  cursor: ${(props) => (props.isActive ? "pointer" : "not-allowed")};
+  cursor: ${(props) => (props.$isActive ? "pointer" : "not-allowed")};
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 140px;
   box-shadow: ${(props) =>
-    props.isActive
-      ? "0 4px 14px 0 rgba(54,122,183,1, 0.3)"
+    props.$isActive
+      ? "0 4px 14px 0 rgba(54,122,183,0.3)"
       : "0 2px 4px 0 rgba(0, 0, 0, 0.05)"};
 
   &:hover:not(:disabled) {
     transform: translateY(-2px);
     box-shadow: ${(props) =>
-      props.isActive
-        ? "0 8px 25px 0 rgba(54,122,183,1, 0.4)"
+      props.$isActive
+        ? "0 8px 25px 0 rgba(54,122,183,0.4)"
         : "0 4px 12px 0 rgba(0, 0, 0, 0.1)"};
   }
 
@@ -467,6 +402,17 @@ const ActionButton = styled.button`
     padding: 0.625rem 1.5rem;
     font-size: 1rem;
     min-width: 120px;
+  }
+  &:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover,
+    &:active {
+      transform: none;
+    }
   }
 `;
 
@@ -487,19 +433,23 @@ const CardsGrid = styled.div`
   }
 
   @media (max-width: 480px) {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
     gap: 0.5rem;
   }
 `;
 
-const Card = styled.div`
+const Card = styled.button`
   background: ${(props) =>
-    props.selected ? "#fef9c3" : getTheme(props.side).bg};
+    props.$selected ? "#fef9c3" : getTheme(props.$side).bg};
   border: 2px solid
-    ${(props) => (props.selected ? "#eab308" : getTheme(props.side).accentSoft)};
+    ${(props) =>
+      props.$selected ? "#eab308" : getTheme(props.$side).accentSoft};
   border-radius: 12px;
   padding: 1rem;
-  height: ${(props) => Math.max(props.cardHeight || 120, 120)}px;
+  min-height: ${(props) => Math.max(Number(props.$cardHeight) || 120, 120)}px;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -507,24 +457,25 @@ const Card = styled.div`
   cursor: pointer;
   user-select: none;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  font-size: ${(props) => props.fontSize || 14}px;
+  font-size: ${(props) => Number(props.$fontSize) || 14}px;
   font-weight: 500;
   color: #1f2937;
   line-height: 1.4;
-  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding-top: 1.75rem;
   position: relative;
 
   /* Selected state reads as a colored ring + soft fill rather than a
      flat saturated yellow block, so it stays legible against the
      pastel side colors instead of clashing with them. */
   box-shadow: ${(props) =>
-    props.selected ? "0 0 0 2px rgba(234, 179, 8, 0.35)" : "none"};
+    props.$selected ? "0 0 0 2px rgba(234, 179, 8, 0.35)" : "none"};
 
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
     border-color: ${(props) =>
-      props.selected ? "#ca8a04" : getTheme(props.side).accent};
+      props.$selected ? "#ca8a04" : getTheme(props.$side).accent};
   }
 
   &:active {
@@ -533,11 +484,23 @@ const Card = styled.div`
 
   @media (max-width: 768px) {
     padding: 0.75rem;
-    height: ${(props) => Math.max((props.cardHeight || 120) * 0.9, 100)}px;
+    min-height: ${(props) =>
+      Math.max((Number(props.$cardHeight) || 120) * 0.9, 100)}px;
     border-radius: 8px;
 
     &:hover {
       transform: translateY(-2px);
+    }
+  }
+  &:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover,
+    &:active {
+      transform: none;
     }
   }
 `;
@@ -571,4 +534,17 @@ const FinalInstructionsText = styled.div`
     padding: 2rem;
     border-radius: 12px;
   }
+`;
+
+const CardText = styled.span`
+  min-width: 0;
+  overflow-wrap: anywhere;
+`;
+const SelectionMark = styled.span`
+  position: absolute;
+  top: 0.35rem;
+  right: 0.6rem;
+  color: #854d0e;
+  font-size: 1rem;
+  font-weight: bold;
 `;

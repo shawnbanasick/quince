@@ -1,117 +1,53 @@
-import shuffle from "lodash/shuffle";
-import remove from "lodash/remove";
+// ** opt 2026-12-20 */
 
-const finishThinningSorts = (newCols, finalSortColData) => {
-  // shuffle the statementList array so the randoms don't always end up in the same place across parts.
-  newCols.statementList = shuffle(newCols.statementList);
+import {
+  validateColumns,
+  categoryOf,
+  assertSameIds,
+} from "./sortValidation.js";
 
-  let remainingPink = newCols.statementList.filter(
-    (item) => item.pinkChecked === true,
+// Fisher-Yates, with injectable randomness for deterministic unit tests.
+function shuffle(items, random) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+export default function finishThinningSorts(
+  newCols,
+  finalSortColData,
+  random = Math.random,
+) {
+  const { capacities, ids } = validateColumns(newCols, finalSortColData);
+  const vCols = Object.fromEntries(
+    Object.entries(newCols.vCols).map(([key, cards]) => [key, [...cards]]),
   );
-  let remainingYellow = newCols.statementList.filter(
-    (item) => item.yellowChecked === true,
-  );
-  let remainingGreen = newCols.statementList.filter(
-    (item) => item.greenChecked === true,
+  const groups = { pinkChecked: [], yellowChecked: [], greenChecked: [] };
+  shuffle(newCols.statementList, random).forEach((card) =>
+    groups[categoryOf(card)].push(card),
   );
 
-  let counter1 = 0;
-  let counter1b = 0;
-  let counter2 = 0;
-  let counter2b = 0;
-  let counter3 = 0;
-  let counter3b = 0;
-
-  while (remainingPink.length > 0 && counter1 < 50) {
-    // iterate through each column
-    finalSortColData.forEach((colInfoArray) => {
-      const colName = colInfoArray[0];
-      const colMax = colInfoArray[1];
-
-      // if there is room in the column, place a pink card
-      if (newCols.vCols[colName].length < colMax) {
-        do {
-          // pop off the last item in the remainingPink array and push it to the column
-          if (remainingPink.length > 0) {
-            let poppedItem = remainingPink.pop();
-            if (poppedItem) {
-              let objId = poppedItem.id;
-              newCols.vCols[colName].unshift(poppedItem);
-              remove(newCols.statementList, (n) => n.id === objId);
-            }
-          }
-          counter1b = counter1b + 1;
-        } while (
-          remainingPink.length > 0 &&
-          newCols.vCols[colName].length < colMax &&
-          counter1b < 50
-        );
+  // Preserve the original column ordering, category ordering and insertion
+  // rules: pink/green at the front, yellow at the end.
+  for (const category of Object.keys(groups)) {
+    const remaining = groups[category];
+    for (const [name, capacity] of capacities) {
+      while (remaining.length && vCols[name].length < capacity) {
+        const card = remaining.pop();
+        if (category === "yellowChecked") vCols[name].push(card);
+        else vCols[name].unshift(card);
       }
-      counter1 = counter1 + 1;
-    });
+      if (!remaining.length) break;
+    }
+    if (remaining.length)
+      throw new Error("Not enough space to place every statement.");
   }
 
-  // let displayObject2 = displayDebugStateNums(newCols);
-
-  while (remainingYellow.length > 0 && counter2 < 50) {
-    // iterate through each column
-    finalSortColData.forEach((colInfoArray) => {
-      const colName = colInfoArray[0];
-      const colMax = colInfoArray[1];
-
-      // if there is room in the column, place a yellow card
-      if (newCols.vCols[colName].length < colMax) {
-        do {
-          // pop off the last item in the remainingYellow array and push it to the column
-          if (remainingYellow.length > 0) {
-            let poppedItem = remainingYellow.pop();
-            if (poppedItem) {
-              let objId = poppedItem.id;
-              newCols.vCols[colName].push(poppedItem);
-              remove(newCols.statementList, (n) => n.id === objId);
-            }
-          }
-          counter2b = counter2b + 1;
-        } while (
-          remainingYellow.length > 0 &&
-          newCols.vCols[colName].length < colMax &&
-          counter2b < 50
-        );
-      }
-      counter2 = counter2 + 1;
-    });
-  }
-
-  while (remainingGreen.length > 0 && counter3 < 50) {
-    // iterate through each column
-    finalSortColData.forEach((colInfoArray) => {
-      const colName = colInfoArray[0];
-      const colMax = colInfoArray[1];
-
-      // if there is room in the column, place a green card
-      if (newCols.vCols[colName].length < colMax) {
-        do {
-          // pop off the last item in the remainingGreen array and push it to the column
-          if (remainingGreen.length > 0) {
-            let poppedItem = remainingGreen.pop();
-            if (poppedItem) {
-              let objId = poppedItem.id;
-              newCols.vCols[colName].unshift(poppedItem);
-              remove(newCols.statementList, (n) => n.id === objId);
-            }
-          }
-          counter3b = counter3b + 1;
-        } while (
-          remainingGreen.length > 0 &&
-          newCols.vCols[colName].length < colMax &&
-          counter3b < 50
-        );
-      }
-      counter3 = counter3 + 1;
-    });
-  }
-
-  return newCols;
-};
-
-export default finishThinningSorts;
+  const completed = { ...newCols, statementList: [], vCols };
+  const after = validateColumns(completed, finalSortColData);
+  assertSameIds(ids, after.ids);
+  return completed;
+}
