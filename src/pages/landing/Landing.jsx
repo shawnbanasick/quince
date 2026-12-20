@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useRef } from "react";
+// ** opt 2026-12-20 */
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
@@ -25,517 +27,647 @@ import { resetPostsortComments } from "../../utilities/postsortCommentStorage";
 import shuffle from "lodash/shuffle";
 import { v4 as uuid } from "uuid";
 
+// Participant identifiers intentionally survive a survey-session reset.
+const SESSION_STORAGE_KEYS = [
+  "columns",
+  "sortColumns",
+  "columnStatements",
+  "presortSortedCards",
+  "HC-requiredCommentsObj",
+  "LC-requiredCommentsObj",
+  "HC2-requiredCommentsObj",
+  "LC2-requiredCommentsObj",
+  "cumulativelandingPageDuration",
+  "cumulativepostsortPageDuration",
+  "cumulativepresortPageDuration",
+  "cumulativesortPageDuration",
+  "cumulativethinningPageDuration",
+  "cumulativesurveyPageDuration",
+  "cumulativethinPageDuration",
+  "cumulativesubmitPageDuration",
+  "lastAccesslandingPage",
+  "lastAccesspresortPage",
+  "lastAccesssortPage",
+  "lastAccesspostsortPage",
+  "lastAccesssurveyPage",
+  "timeOnlandingPage",
+  "timeOnpresortPage",
+  "timeOnthinningPage",
+  "timeOnsortPage",
+  "timeOnpostsortPage",
+  "timeOnsurveyPage",
+  "resultsPresort",
+  "resultsSort",
+  "resultsPostsort",
+  "resultsSurvey",
+  "postsortCommentCardCount",
+  "allCommentsObj",
+  "newCols",
+  "posSortedLocal",
+  "negSortedLocal",
+  "currentLeftIteration",
+  "currentRightIteration",
+  "isNotReload",
+  "posSorted",
+  "negSorted",
+  "selectedPosItems",
+  "selectedNegItems",
+  "m_PresortStatementCount",
+  "presortArray2",
+  "thinDisplayControllerArray",
+  "mobilePresortFontSize",
+  "m_SortArray1",
+  "m_FontSizeObject",
+  "m_ViewSizeObject",
+  "m_FinalThinCols",
+  "m_NegRequiredStatesObj",
+  "m_PosRequiredStatesObj",
+  "CumulativeTimelandingPage",
+  "CumulativeTimepresortPage",
+  "CumulativeTimethinningPage",
+  "CumulativeTimesortPage",
+  "CumulativeTimepostsortPage",
+  "CumulativeTimesurveyPage",
+  "m_ThinDisplayStatements",
+  "m_HasDisplayedFirstThinModal",
+  "m_PostSortResultsObj",
+  "m_PresortResults",
+  "m_SortCharacteristicsArray",
+  "m_ThinningFinished",
+  "m_PresortFinished",
+  "m_MinWordCountPostsortObject",
+  "m_UnforcedPattern",
+  "m_ThinScrollBottom",
+  "m_ViewedBottomSort",
+  "m_NeedsToScroll",
+  "noResponseCheckArrayHC1",
+  "noResponseCheckArrayHC2",
+  "noResponseCheckArrayLC1",
+  "noResponseCheckArrayLC2",
+  "presortArray",
+  "baserowSubmissionRecord",
+  "sessionId",
+  "finalSortColData",
+  "sortRightArrays",
+  "sortLeftArrays",
+  "thinningSide",
+  "m_PresortDisplayStatements",
+  "lastAccessthinningPage",
+  "lastAccessthinPage",
+  "lastAccesssubmitPage",
+  "timeOnthinPage",
+  "timeOnsubmitPage",
+];
+
+const PARTICIPANT_KEYS = new Set([
+  "urlUsercode",
+  "randomId",
+  "partId",
+  "urlUsercodeSource",
+]);
+const SESSION_MARKER_KEY = "kadeLandingSession";
+const DEFAULT_CARD_HEIGHT = 40;
+const isEnabled = (value) => value === true || value === "true";
+const isValidCode = (value) =>
+  typeof value === "string" &&
+  value.trim() !== "" &&
+  !["undefined", "null", "not_set"].includes(value.trim());
+
+const writeJSON = (key, value) =>
+  localStorage.setItem(key, JSON.stringify(value));
+
+const positiveNumber = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : null;
+};
+
 const getLangObj = (state) => state.langObj;
 const getConfigObj = (state) => state.configObj;
-const getDataLoaded = (state) => state.dataLoaded;
-const getSetCurrentPage = (state) => state.setCurrentPage;
-const getSetProgressScore = (state) => state.setProgressScore;
-const getSetUrlUsercode = (state) => state.setUrlUsercode;
-const getDisplayLandingContent = (state) => state.displayLandingContent;
-const getSetDisplayNextButton = (state) => state.setDisplayNextButton;
 const getMapObject = (state) => state.mapObj;
-const getSetPostsortCommentCheckObj = (state) =>
-  state.setPostsortCommentCheckObj;
-const getSetCardFontSizeSort = (state) => state.setCardFontSizeSort;
-const getSetCardFontSizePostsort = (state) => state.setCardFontSizePostsort;
-const getSetMinCardHeightSort = (state) => state.setMinCardHeightSort;
-const getSetCardHeightSort = (state) => state.setCardHeightSort;
-const getSetMinCardHeightPostsort = (state) => state.setMinCardHeightPostsort;
 const getStatementsObj = (state) => state.statementsObj;
+const getDataLoaded = (state) => state.dataLoaded;
+const getDisplayLandingContent = (state) => state.displayLandingContent;
 
-const LandingPage = () => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const configObj = useSettingsStore(getConfigObj);
-  const mapObj = useSettingsStore(getMapObject);
-  const dataLoaded = useStore(getDataLoaded);
-  const setCurrentPage = useStore(getSetCurrentPage);
-  const setProgressScore = useStore(getSetProgressScore);
-  const setUrlUsercode = useStore(getSetUrlUsercode);
-  let displayLandingContent = useStore(getDisplayLandingContent);
-  const setDisplayNextButton = useStore(getSetDisplayNextButton);
-  const setPostsortCommentCheckObj = useStore(getSetPostsortCommentCheckObj);
-  const headerBarColor = configObj.headerBarColor;
-  const setCardFontSizeSort = useStore(getSetCardFontSizeSort);
-  const setCardFontSizePostsort = useStore(getSetCardFontSizePostsort);
-  const setMinCardHeightSort = useStore(getSetMinCardHeightSort);
-  const setCardHeightSort = useStore(getSetCardHeightSort);
-  const setMinCardHeightPostsort = useStore(getSetMinCardHeightPostsort);
+// Survey identity: keep the route (including hash-router URLs) and query.
+// An explicit navigation from a non-landing page also starts a new session.
+function getSurveyLocation() {
+  return (
+    window.location.pathname + window.location.search + window.location.hash
+  );
+}
 
-  // ******************************
-  // *** TEXT LOCALIZATION  ****************
-  // ******************************
-  const landingHead = ReactHtmlParser(decodeHTML(langObj.landingHead)) || "";
-  const welcomeTextHtml =
-    ReactHtmlParser(decodeHTML(langObj.welcomeText)) || "";
-  const statementsObj = useSettingsStore(getStatementsObj);
-  const mobileWelcomeTextHtml =
-    ReactHtmlParser(decodeHTML(langObj?.mobileWelcomeText)) || "";
-  const screenOrientationText =
-    ReactHtmlParser(decodeHTML(langObj.screenOrientationText)) || "";
+function readSessionMarker() {
+  const raw = sessionStorage.getItem(SESSION_MARKER_KEY);
+  if (!raw) return null;
+  try {
+    const marker = JSON.parse(raw);
+    return marker && typeof marker === "object" ? marker : null;
+  } catch {
+    return null;
+  }
+}
 
-  //****************************************** */
-  // *** LOCAL STATE ***********************************
-  //****************************************** */
-  const isLandingReload = localStorage.getItem("currentPage");
+function shouldResumeSession(marker, location, incomingCode) {
+  return Boolean(
+    marker &&
+    marker.location === location &&
+    isValidCode(marker.sessionId) &&
+    localStorage.getItem("sessionId") === marker.sessionId &&
+    localStorage.getItem("currentPage") === "landing" &&
+    (!incomingCode || incomingCode === localStorage.getItem("urlUsercode")),
+  );
+}
 
-  if (isLandingReload === "landing") {
-    // clear local storage if previous sorts exist
-    localStorage.removeItem("columns");
-    localStorage.removeItem("sortColumns");
-    localStorage.removeItem("columnStatements");
-    localStorage.removeItem("presortSortedCards");
-    localStorage.removeItem("HC-requiredCommentsObj");
-    localStorage.removeItem("LC-requiredCommentsObj");
-    localStorage.removeItem("HC2-requiredCommentsObj");
-    localStorage.removeItem("LC2-requiredCommentsObj");
-    localStorage.removeItem("cumulativelandingPageDuration");
-    localStorage.removeItem("cumulativepostsortPageDuration");
-    localStorage.removeItem("cumulativepresortPageDuration");
-    localStorage.removeItem("cumulativesortPageDuration");
-    localStorage.removeItem("cumulativethinningPageDuration");
-    localStorage.removeItem("cumulativesurveyPageDuration");
-    localStorage.removeItem("cumulativethinPageDuration");
-    localStorage.removeItem("cumulativesubmitPageDuration");
-    localStorage.removeItem("lastAccesslandingPage");
-    localStorage.removeItem("lastAccesspresortPage");
-    localStorage.removeItem("lastAccesssortPage");
-    localStorage.removeItem("lastAccesspostsortPage");
-    localStorage.removeItem("lastAccesssurveyPage");
-    localStorage.removeItem("timeOnlandingPage");
-    localStorage.removeItem("timeOnpresortPage");
-    localStorage.removeItem("timeOnthinningPage");
-    localStorage.removeItem("timeOnsortPage");
-    localStorage.removeItem("timeOnpostsortPage");
-    localStorage.removeItem("timeOnsurveyPage");
-    localStorage.removeItem("resultsPresort");
-    localStorage.removeItem("resultsSort");
-    localStorage.removeItem("resultsPostsort");
-    localStorage.removeItem("resultsSurvey");
-    localStorage.removeItem("postsortCommentCardCount");
-    localStorage.removeItem("allCommentsObj");
-    localStorage.removeItem("newCols");
-    localStorage.removeItem("posSortedLocal");
-    localStorage.removeItem("negSortedLocal");
-    localStorage.removeItem("currentLeftIteration");
-    localStorage.removeItem("currentRightIteration");
-    localStorage.removeItem("isNotReload");
-    localStorage.removeItem("posSorted");
-    localStorage.removeItem("negSorted");
-    localStorage.removeItem("selectedPosItems");
-    localStorage.removeItem("selectedNegItems");
-    localStorage.removeItem("m_PresortStatementCount");
-    localStorage.removeItem("presortArray2");
-    localStorage.removeItem("thinDisplayControllerArray");
-    localStorage.removeItem("mobilePresortFontSize");
-    localStorage.removeItem("m_SortArray1");
-    localStorage.removeItem("selectedPosItems");
-    localStorage.removeItem("selectedNegItems");
-    localStorage.removeItem("columnStatements");
-    localStorage.removeItem("m_FontSizeObject");
-    localStorage.removeItem("m_ViewSizeObject");
-    localStorage.removeItem("m_FinalThinCols");
-    localStorage.removeItem("m_NegRequiredStatesObj");
-    localStorage.removeItem("m_PosRequiredStatesObj");
-    localStorage.removeItem("CumulativeTimelandingPage");
-    localStorage.removeItem("CumulativeTimepresortPage");
-    localStorage.removeItem("CumulativeTimethinningPage");
-    localStorage.removeItem("CumulativeTimesortPage");
-    localStorage.removeItem("CumulativeTimepostsortPage");
-    localStorage.removeItem("CumulativeTimesurveyPage");
-    localStorage.removeItem("m_ThinDisplayStatements");
-    localStorage.removeItem("m_HasDisplayedFirstThinModal");
-    localStorage.removeItem("m_PostSortResultsObj");
-    localStorage.removeItem("m_PresortResults");
-    localStorage.removeItem("m_SortCharacteristicsArray");
-    localStorage.removeItem("m_ThinningFinished");
-    localStorage.removeItem("m_PresortFinished");
-    localStorage.removeItem("m_MinWordCountPostsortObject");
-    localStorage.removeItem("m_UnforcedPattern");
+function getIncomingParticipantCode() {
+  const raw = parseParams(window.location.href);
+  if (!isValidCode(raw)) return null;
+  // Retain the existing parseParams normalization for backwards compatibility.
+  const code = raw.replace(/\/|#/g, "").trim();
+  return isValidCode(code) ? code : null;
+}
 
-    localStorage.removeItem("randomId");
-    localStorage.removeItem("m_ThinScrollBottom");
-    localStorage.removeItem("m_ViewedBottomSort");
-    localStorage.removeItem("m_NeedsToScroll");
-    localStorage.removeItem("noResponseCheckArrayHC1");
-    localStorage.removeItem("noResponseCheckArrayHC2");
-    localStorage.removeItem("noResponseCheckArrayLC1");
-    localStorage.removeItem("noResponseCheckArrayLC2");
-    localStorage.removeItem("presortArray");
-    localStorage.removeItem("resultsSurvey");
-    localStorage.removeItem("baserowSubmissionRecord");
+function initializeParticipantIdentity(incomingCode) {
+  const storedCode = localStorage.getItem("urlUsercode");
+  const code =
+    incomingCode || (isValidCode(storedCode) ? storedCode : "not_set");
+  const source = incomingCode
+    ? "url"
+    : isValidCode(storedCode)
+      ? "storage"
+      : "none";
 
-    for (let i = 0; i < statementsObj.totalStatements; i++) {
-      let key = `m_PostsortComment(s${i + 1})`;
+  localStorage.setItem("urlUsercode", code);
+  localStorage.setItem("urlUsercodeSource", source);
+  // A random ID belongs to the participant, not to this survey.
+  if (!isValidCode(localStorage.getItem("randomId"))) {
+    localStorage.setItem("randomId", uuid().substring(0, 12));
+  }
+  // partId is owned by the login components. Do not overwrite or clear it.
+  return code;
+}
+
+// Optional integration points for the survey-completion/new-participant flow.
+// Call before navigating (and remounting LandingPage), not during rendering.
+// Invalidating the marker defers the actual reset until valid study data loads.
+export function prepareNextSurveySession() {
+  sessionStorage.removeItem(SESSION_MARKER_KEY);
+}
+
+// Use only when a different participant is about to begin; never when chaining.
+export function prepareNewParticipantSession() {
+  prepareNextSurveySession();
+  PARTICIPANT_KEYS.forEach((key) => localStorage.removeItem(key));
+  // The login flow remains responsible for resetting any in-memory credentials.
+}
+
+function getRequiredAnswerKeys(config) {
+  const answers = config.requiredAnswersObj;
+  return answers && typeof answers === "object" && !Array.isArray(answers)
+    ? Object.keys(answers)
+    : [];
+}
+
+function resetSurveySession(statements, config, previousMarker) {
+  const keys = new Set(SESSION_STORAGE_KEYS);
+  const previousKeys = Array.isArray(previousMarker?.requiredAnswerKeys)
+    ? previousMarker.requiredAnswerKeys
+    : [];
+  const currentKeys = getRequiredAnswerKeys(config);
+  [previousKeys, currentKeys].forEach((answerKeys) => {
+    answerKeys.forEach((key, index) => {
+      if (typeof key === "string") keys.add(key);
+      keys.add(`itemNum${index + 1}`);
+    });
+  });
+
+  // Remove all numbered mobile comment entries, even if the preceding study
+  // had more statements than this one.
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key && /^m_PostsortComment\(s\d+\)$/.test(key)) keys.add(key);
+  }
+
+  keys.forEach((key) => {
+    if (!PARTICIPANT_KEYS.has(key) && key !== "currentPage") {
       localStorage.removeItem(key);
     }
+  });
 
-    if (configObj.requiredAnswersObj !== undefined) {
-      localStorage.setItem(
-        "resultsSurvey",
-        JSON.stringify(configObj.requiredAnswersObj),
-      );
-
-      let keys = Object.keys(configObj.requiredAnswersObj);
-      keys.forEach((key, index) => {
-        let varName = `itemNum${index + 1}`;
-        localStorage.removeItem(varName);
-        localStorage.removeItem(key);
-      });
-    }
-  }
-
-  const headers = useMemo(
-    () => [...mapObj.qSortHeaders],
-    [mapObj.qSortHeaders],
-  );
-  const qSortPattern = useMemo(
-    () => [...mapObj.qSortPattern],
-    [mapObj.qSortPattern],
-  );
-
-  // SORT card height
-  let maxColCards = Math.max(...qSortPattern);
-  let height = (window.innerHeight - 150) / maxColCards;
-  localStorage.setItem("cardHeightSort", height);
-  setCardHeightSort(height);
-
-  // ************************
-  // *** set defaults *********************
-  // ************************
-  localStorage.setItem(
-    "m_FontSizeObject",
-    JSON.stringify({
-      presort: 2,
-      thin: 2,
-      sort: 2,
-      postsort: 2,
-    }),
-  );
-  localStorage.setItem(
-    "m_ViewSizeObject",
-    JSON.stringify({
-      presort: 42,
-      thin: 68,
-      sort: 72,
-      postsort: 72,
-      survey: 72,
-    }),
-  );
-  // Keep the card-ID archive and the legacy results in the same participant
-  // reset lifecycle. Navigating back to Sort does not execute this reset.
   resetPostsortComments();
 
-  localStorage.setItem(
-    "m_ThinDisplayStatements",
-    JSON.stringify({ display: true }),
-  );
+  if (config.requiredAnswersObj != null) {
+    writeJSON("resultsSurvey", config.requiredAnswersObj);
+  }
 
-  localStorage.setItem("m_PresortResults", JSON.stringify([]));
+  writeJSON("m_FontSizeObject", { presort: 2, thin: 2, sort: 2, postsort: 2 });
+  writeJSON("m_ViewSizeObject", {
+    presort: 42,
+    thin: 68,
+    sort: 72,
+    postsort: 72,
+    survey: 72,
+  });
+  writeJSON("m_ThinDisplayStatements", { display: true });
+  writeJSON("m_PresortDisplayStatements", { display: true });
+  writeJSON("m_PresortResults", []);
+  writeJSON("m_FinalThinCols", []);
+  writeJSON("newCols", statements.columnStatements);
 
-  localStorage.setItem(
-    "m_PresortDisplayStatements",
-    JSON.stringify({ display: true }),
-  );
-  localStorage.setItem("randomId", uuid().substring(0, 12));
-  localStorage.setItem("m_FinalThinCols", JSON.stringify([]));
-
-  // set newCols to local storage
-  let columnStatements = statementsObj.columnStatements;
-  localStorage.setItem("newCols", JSON.stringify(columnStatements));
-
-  // *** USE HOOKS *********************
-  let isMobile = detectMobileBrowser();
-
-  let screenOrientation = useScreenOrientation();
-
-  //   calc time on page
-  const startTimeRef = useRef(null);
-  useEffect(() => {
-    startTimeRef.current = Date.now();
-    setProgressScore(10);
-    setCurrentPage("landing");
-    localStorage.setItem("currentPage", "landing");
-    return () => {
-      // will persist in localStorage
-      calculateTimeOnPage(startTimeRef.current, "landingPage", "landingPage");
-    };
-  }, [setCurrentPage, setProgressScore]);
-
-  useEffect(() => {
-    // set thinning iteration counts
-    localStorage.setItem("currentLeftIteration", 0);
-    localStorage.setItem("currentRightIteration", 0);
-    localStorage.setItem("isNotReload", "true");
-    localStorage.setItem("thinningSide", "rightSide");
-
-    const maxIterations = setMaxIterations(qSortPattern);
-
-    // **** LOCAL STATE ***** //
-    let finalSortColData = createColumnData(headers, qSortPattern);
-    localStorage.setItem("finalSortColData", JSON.stringify(finalSortColData));
-    let rightLeftArrays = createRightLeftArrays(
-      [...finalSortColData],
-      maxIterations,
+  // Preserve the original behavior for studies that enable mobile mode.
+  if (config.setupTarget !== "local" && isEnabled(config.useMobileMode)) {
+    writeJSON(
+      "presortArray",
+      shuffle(statements.columnStatements.statementList),
     );
-    let sortRightArrays = [...rightLeftArrays[1]];
-    let sortLeftArrays = [...rightLeftArrays[0]];
-    localStorage.setItem("sortRightArrays", JSON.stringify(sortRightArrays));
-    localStorage.setItem("sortLeftArrays", JSON.stringify(sortLeftArrays));
+  }
+}
 
-    // display "Next" button if anonymous log in
-    if (configObj.initialScreen === "anonymous") {
-      setDisplayNextButton(true);
+function validateStudyData(config, map, statements) {
+  if (
+    !config ||
+    !Array.isArray(map?.qSortHeaders) ||
+    !Array.isArray(map?.qSortPattern) ||
+    !statements?.columnStatements
+  ) {
+    throw new Error("Missing study configuration, sort map, or statements.");
+  }
+
+  const headers = [...map.qSortHeaders];
+  const pattern = map.qSortPattern.map(Number);
+
+  if (
+    !headers.length ||
+    headers.length !== pattern.length ||
+    pattern.some((count) => !Number.isInteger(count) || count < 0) ||
+    Math.max(...pattern) <= 0
+  ) {
+    throw new Error("Invalid Q-sort distribution.");
+  }
+
+  if (
+    config.setupTarget !== "local" &&
+    isEnabled(config.useMobileMode) &&
+    !Array.isArray(statements.columnStatements.statementList)
+  ) {
+    throw new Error("Missing mobile statement list.");
+  }
+
+  return { headers, pattern };
+}
+
+function initializeSortData(headers, pattern) {
+  localStorage.setItem("currentLeftIteration", "0");
+  localStorage.setItem("currentRightIteration", "0");
+  localStorage.setItem("isNotReload", "true");
+  localStorage.setItem("thinningSide", "rightSide");
+
+  const maxIterations = setMaxIterations(pattern);
+  const finalSortColData = createColumnData(headers, pattern);
+  const rightLeftArrays = createRightLeftArrays(
+    [...finalSortColData],
+    maxIterations,
+  );
+
+  writeJSON("finalSortColData", finalSortColData);
+  writeJSON("sortRightArrays", [...rightLeftArrays[1]]);
+  writeJSON("sortLeftArrays", [...rightLeftArrays[0]]);
+}
+
+function getFontSize(key, configured, resume) {
+  const stored = resume ? localStorage.getItem(key) : null;
+  const candidate = stored ?? configured;
+  if (typeof candidate === "number") return positiveNumber(candidate);
+  if (
+    typeof candidate === "string" &&
+    candidate.trim() &&
+    !["undefined", "null", "NaN", "Infinity"].includes(candidate.trim())
+  ) {
+    const number = positiveNumber(candidate);
+    if (number !== null)
+      return typeof configured === "number" ? number : candidate;
+    // Retain existing CSS-unit configuration values.
+    if (/^\d+(?:\.\d+)?(?:px|em|rem|%|vw|vh|pt)$/.test(candidate.trim()))
+      return candidate;
+  }
+  return null;
+}
+
+function initializeCardSettings(config, pattern, store, resume) {
+  const maximum = Math.max(...pattern);
+  const available = window.innerHeight - 150;
+  const calculatedHeight =
+    available > 0 && maximum > 0
+      ? Math.max(1, available / maximum)
+      : DEFAULT_CARD_HEIGHT;
+  const configuredMinimum = isEnabled(config.setMinCardHeightSort)
+    ? positiveNumber(config.minCardHeightSort)
+    : null;
+  const existingHeight = resume
+    ? positiveNumber(localStorage.getItem("cardHeightSort"))
+    : null;
+  const height = Math.max(
+    existingHeight ?? calculatedHeight,
+    configuredMinimum ?? 0,
+  );
+
+  localStorage.setItem("cardHeightSort", String(height));
+  store.setCardHeightSort(height);
+
+  if (configuredMinimum !== null) {
+    store.setMinCardHeightSort(configuredMinimum);
+  }
+
+  if (isEnabled(config.setDefaultFontSizePresort)) {
+    const size = getFontSize(
+      "fontSizePresort",
+      config.defaultFontSizePresort,
+      resume,
+    );
+    if (size !== null) localStorage.setItem("fontSizePresort", String(size));
+  }
+  if (isEnabled(config.setDefaultFontSizeSort)) {
+    const size = getFontSize(
+      "fontSizeSort",
+      config.defaultFontSizeSort,
+      resume,
+    );
+    if (size !== null) {
+      store.setCardFontSizeSort(size);
+      localStorage.setItem("fontSizeSort", String(size));
     }
-
-    // PRESORT font
-    if (
-      configObj.setDefaultFontSizePresort === "true" ||
-      configObj.setDefaultFontSizePresort === true
-    ) {
-      localStorage.setItem("fontSizePresort", configObj.defaultFontSizePresort);
+  }
+  if (isEnabled(config.setDefaultFontSizePostsort)) {
+    const size = getFontSize(
+      "fontSizePostsort",
+      config.defaultFontSizePostsort,
+      resume,
+    );
+    if (size !== null) {
+      store.setCardFontSizePostsort(size);
+      localStorage.setItem("fontSizePostsort", String(size));
     }
-
-    // SORT font
-    if (
-      configObj.setDefaultFontSizeSort === "true" ||
-      configObj.setDefaultFontSizeSort === true
-    ) {
-      localStorage.setItem("fontSizeSort", configObj.defaultFontSizeSort);
-    }
-
-    if (
-      configObj.setMinCardHeightSort === "true" ||
-      configObj.setMinCardHeightSort === true
-    ) {
-      localStorage.setItem("cardHeightSort", configObj.minCardHeightSort);
-    }
-
-    // POSTSORT font
-    if (
-      configObj.setDefaultFontSizePostsort === "true" ||
-      configObj.setDefaultFontSizePostsort === true
-    ) {
-      setCardFontSizePostsort(configObj.defaultFontSizePostsort);
-      localStorage.setItem(
-        "fontSizePostsort",
-        configObj.defaultFontSizePostsort,
-      );
-    }
-
-    // POSTSORT card height
-    if (
-      configObj.setMinCardHeightPostsort === "true" ||
-      configObj.setMinCardHeightPostsort === true
-    ) {
-      setMinCardHeightPostsort(configObj.minCardHeightPostsort);
+  }
+  if (isEnabled(config.setMinCardHeightPostsort)) {
+    const minimum = positiveNumber(config.minCardHeightPostsort);
+    if (minimum !== null) {
+      const existing = resume
+        ? positiveNumber(localStorage.getItem("cardHeightPostsort"))
+        : null;
+      store.setMinCardHeightPostsort(minimum);
       localStorage.setItem(
         "cardHeightPostsort",
-        configObj.minCardHeightPostsort,
-      );
-    }
-
-    // set participant Id if set in URL
-    let urlString = parseParams(window.location.href);
-    // if nothing in URL, check local storage
-    if (urlString === undefined || urlString === null) {
-      let urlName = localStorage.getItem("urlUsercode");
-      // if nothing in local storage, set to "not_set"
-      if (
-        urlName === null ||
-        urlName === undefined ||
-        urlName === "undefined"
-      ) {
-        console.log("no url usercode in storage");
-        setUrlUsercode("not_set");
-        localStorage.setItem("urlUsercode", "not_set");
-      } else {
-        // if something in local storage, set state
-        console.log("URL usercode from storage: ", urlName);
-        if (urlName === "not_set") {
-          setUrlUsercode("not_set");
-        } else {
-          setUrlUsercode(`${urlName} (stored)`);
-        }
-      }
-    } else {
-      // if something in URL, set it in state
-      let codeName = urlString;
-      codeName = codeName.replace(/\/|#/g, "");
-      console.log("URL usercode: ", codeName);
-      setUrlUsercode(codeName);
-      localStorage.setItem("urlUsercode", codeName);
-    }
-  }, [
-    configObj,
-    mapObj,
-    setDisplayNextButton,
-    setUrlUsercode,
-    setCardFontSizeSort,
-    setCardFontSizePostsort,
-    setMinCardHeightSort,
-    setMinCardHeightPostsort,
-    headers,
-    qSortPattern,
-    statementsObj,
-    maxColCards,
-    setCardHeightSort,
-  ]);
-
-  // setup postsort comments object
-  useEffect(() => {
-    let objectKeys = Object.keys(mapObj.qSortPattern);
-    let mostPos = Math.max(...objectKeys);
-    let mostNeg = Math.min(...objectKeys);
-    let MostPos2 = mostPos - 1;
-    let MostNeg2 = mostNeg + 1;
-    let highVal = mapObj.qSortPattern[mostPos];
-    let highVal2 = mapObj.qSortPattern[MostPos2];
-    let lowVal = mapObj.qSortPattern[mostNeg];
-    let lowVal2 = mapObj.qSortPattern[MostNeg2];
-    let showSecondMostPos = configObj.showSecondPosColumn;
-    let showSecondMostNeg = configObj.showSecondNegColumn;
-    const postsortCommentCheckObj = {};
-    for (let i = 0; i < highVal; i++) {
-      let key = `hc-${i}`;
-      postsortCommentCheckObj[key] = false;
-    }
-    for (let j = 0; j < lowVal; j++) {
-      let key = `lc-${j}`;
-      postsortCommentCheckObj[key] = false;
-    }
-    if (showSecondMostPos === "true" || showSecondMostPos === true) {
-      for (let k = 0; k < highVal2; k++) {
-        let key = `hc2-${k}`;
-        postsortCommentCheckObj[key] = false;
-      }
-    }
-    if (showSecondMostNeg === "true" || showSecondMostNeg === true) {
-      for (let l = 0; l < lowVal2; l++) {
-        let key = `lc2-${l}`;
-        postsortCommentCheckObj[key] = false;
-      }
-    }
-    setPostsortCommentCheckObj(postsortCommentCheckObj);
-  }, [mapObj, configObj, setPostsortCommentCheckObj]);
-
-  // check for complete
-  let displayLogInScreen = false;
-  let displayPartIdScreen = false;
-  let displayAccessCodeScreen = false;
-
-  // **********************************************
-  // ************ EARLY RETURNS **************************
-  // **********************************************
-  if (isMobile) {
-    if (screenOrientation === "landscape-primary") {
-      return (
-        <OrientationDiv>
-          <h1>{screenOrientationText}</h1>
-        </OrientationDiv>
+        String(Math.max(existing ?? minimum, minimum)),
       );
     }
   }
+}
 
-  if (configObj.setupTarget === "local") {
-    return (
-      <>
-        {dataLoaded && (
-          <ContainerDiv>
-            <LocalStart />
-          </ContainerDiv>
-        )}
-      </>
-    );
+function createPostsortCommentCheckObject(pattern, config) {
+  const result = {};
+  const add = (prefix, count) => {
+    for (let i = 0; i < (count ?? 0); i += 1) result[`${prefix}-${i}`] = false;
+  };
+
+  add("hc", pattern[pattern.length - 1]);
+  add("lc", pattern[0]);
+  if (isEnabled(config.showSecondPosColumn) && pattern.length > 1) {
+    add("hc2", pattern[pattern.length - 2]);
+  }
+  if (isEnabled(config.showSecondNegColumn) && pattern.length > 1) {
+    add("lc2", pattern[1]);
+  }
+  return result;
+}
+
+function initializeLandingSession(config, map, statements) {
+  // Validate before deleting anything.
+  const { headers, pattern } = validateStudyData(config, map, statements);
+  const location = getSurveyLocation();
+  const previousMarker = readSessionMarker();
+  const incomingCode = getIncomingParticipantCode();
+  const resume = shouldResumeSession(previousMarker, location, incomingCode);
+  const store = useStore.getState();
+
+  let sessionId;
+  if (resume) {
+    sessionId = previousMarker.sessionId;
   } else {
-    // determine access mode
-    const initialScreenSetting = configObj.initialScreen;
-    if (initialScreenSetting === "anonymous") {
-      displayLandingContent = true;
-    }
-    if (
-      initialScreenSetting === "partId-access" &&
-      displayLandingContent === false
-    ) {
-      displayLogInScreen = true;
-    }
-    if (initialScreenSetting === "partId" && displayLandingContent === false) {
-      displayPartIdScreen = true;
-    }
-    if (initialScreenSetting === "access" && displayLandingContent === false) {
-      displayAccessCodeScreen = true;
-    }
+    resetSurveySession(statements, config, previousMarker);
+    initializeSortData(headers, pattern);
+    sessionId = uuid();
+    localStorage.setItem("sessionId", sessionId);
+  }
 
-    // if isIE, hide all content except warning.
-    let isIeBrowser = checkForIeBrowser();
-    if (isIeBrowser) {
-      displayLandingContent = false;
-      displayLogInScreen = false;
-      displayAccessCodeScreen = false;
-      displayPartIdScreen = false;
-    }
+  const participantCode = initializeParticipantIdentity(incomingCode);
+  store.setUrlUsercode(participantCode);
+  initializeCardSettings(config, pattern, store, resume);
+  store.setPostsortCommentCheckObj(
+    createPostsortCommentCheckObject(pattern, config),
+  );
 
-    if (
-      configObj.useMobileMode === true ||
-      configObj.useMobileMode === "true"
-    ) {
-      // let array2 = shuffle(statementsObj?.columnStatements?.statementList);
+  // Respect authentication state established by the existing access components.
+  // LocalStart owns its own navigation behavior for local studies.
+  if (config.setupTarget !== "local") {
+    store.setDisplayNextButton(
+      !checkForIeBrowser() &&
+        (config.initialScreen === "anonymous" ||
+          (["partId-access", "partId", "access"].includes(
+            config.initialScreen,
+          ) &&
+            Boolean(useStore.getState().displayLandingContent))),
+    );
+  } else if (config.initialScreen === "anonymous") {
+    store.setDisplayNextButton(true);
+  }
 
-      localStorage.setItem(
-        "presortArray",
-        JSON.stringify(shuffle(statementsObj?.columnStatements?.statementList)),
-      );
+  store.setProgressScore(10);
+  store.setCurrentPage("landing");
+  localStorage.setItem("currentPage", "landing");
 
-      if (isMobile) {
-        console.log("Mobile detected");
-        return (
-          <React.Fragment>
-            {dataLoaded && (
-              <React.Fragment>
-                <MobileSortTitleBar background={headerBarColor}>
-                  {landingHead}
-                </MobileSortTitleBar>
-                <MobileContainerDiv>
-                  {displayLogInScreen && <MobileLogInScreen />}
-                  {displayPartIdScreen && <MobilePartIdScreen />}
-                  {displayAccessCodeScreen && <MobileAccessCodeScreen />}
-                  {displayLandingContent && (
-                    <MobileContentDiv>
-                      <div>{mobileWelcomeTextHtml}</div>
-                    </MobileContentDiv>
-                  )}
-                </MobileContainerDiv>
-              </React.Fragment>
-            )}
-          </React.Fragment>
-        );
+  // Commit the marker last: failed initialization is not a resumable session.
+  sessionStorage.setItem(
+    SESSION_MARKER_KEY,
+    JSON.stringify({
+      sessionId,
+      location,
+      requiredAnswerKeys: getRequiredAnswerKeys(config),
+    }),
+  );
+
+  return sessionId;
+}
+
+function useLandingTiming(active) {
+  useEffect(() => {
+    if (!active) return undefined;
+    let start = Date.now();
+    const sessionId = localStorage.getItem("sessionId");
+    const flush = () => {
+      if (start === null) return;
+      const startedAt = start;
+      start = null;
+      try {
+        if (localStorage.getItem("sessionId") === sessionId) {
+          calculateTimeOnPage(startedAt, "landingPage", "landingPage");
+        }
+      } catch (error) {
+        console.error("Unable to persist landing page duration.", error);
       }
-    }
+    };
+    const resume = () => {
+      if (start === null) start = Date.now();
+    };
 
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pageshow", resume);
+      flush();
+    };
+  }, [active]);
+}
+
+function useLocalizedHtml(value) {
+  // Configuration HTML is expected to be trusted, as in the original app.
+  return useMemo(() => {
+    if (typeof value !== "string" || value === "") return "";
+    return ReactHtmlParser(decodeHTML(value)) || "";
+  }, [value]);
+}
+
+// Render the child screens only after initialization has completed. Their
+// effects must never race with removal of the previous session's data.
+const LandingPage = () => {
+  const loaded = useStore(getDataLoaded);
+  const config = useSettingsStore(getConfigObj);
+  const map = useSettingsStore(getMapObject);
+  const statements = useSettingsStore(getStatementsObj);
+  const initializedRef = useRef(false);
+  const [status, setStatus] = useState("waiting");
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (!loaded || initializedRef.current) return;
+    try {
+      initializeLandingSession(config, map, statements);
+      initializedRef.current = true;
+      setStatus("ready");
+    } catch (error) {
+      console.error("Unable to initialize landing session.", error);
+      setStatus("error");
+    }
+  }, [loaded, config, map, statements, retry]);
+
+  useLandingTiming(status === "ready");
+
+  if (!loaded) return null;
+  if (status === "error") {
     return (
-      <React.Fragment>
-        {dataLoaded && (
-          <React.Fragment>
-            <SortTitleBar background={headerBarColor}>
-              {landingHead}
-            </SortTitleBar>
-            <LandingModal />
-            <ContainerDiv>
-              {isIeBrowser && <InternetExplorerWarning />}
-              {displayLogInScreen && <LogInScreen />}
-              {displayPartIdScreen && <PartIdScreen />}
-              {displayAccessCodeScreen && <AccessCodeScreen />}
-              {displayLandingContent && (
-                <ContentDiv>
-                  <div>{welcomeTextHtml}</div>
-                </ContentDiv>
-              )}
-            </ContainerDiv>
-          </React.Fragment>
-        )}
-      </React.Fragment>
+      <ContainerDiv role="alert">
+        <p>
+          Unable to start the survey. Please check the study configuration and
+          browser storage.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setStatus("waiting");
+            setRetry((n) => n + 1);
+          }}
+        >
+          Try again
+        </button>
+      </ContainerDiv>
     );
   }
+  if (status !== "ready") return null;
+  return <LandingContent />;
+};
+
+const LandingContent = () => {
+  const lang = useSettingsStore(getLangObj);
+  const config = useSettingsStore(getConfigObj);
+  const displayLandingContent = useStore(getDisplayLandingContent);
+  const screenOrientation = useScreenOrientation();
+  const isMobile = detectMobileBrowser();
+  const useMobileLayout =
+    config.setupTarget !== "local" &&
+    isEnabled(config.useMobileMode) &&
+    isMobile;
+  const isLandscape =
+    typeof screenOrientation === "string" &&
+    screenOrientation.startsWith("landscape");
+
+  const landingHead = useLocalizedHtml(lang?.landingHead);
+  const welcomeText = useLocalizedHtml(lang?.welcomeText);
+  const mobileWelcomeText = useLocalizedHtml(lang?.mobileWelcomeText);
+  const orientationText = useLocalizedHtml(lang?.screenOrientationText);
+
+  if (useMobileLayout && isLandscape) {
+    return (
+      <OrientationDiv>
+        <div>
+          {orientationText ||
+            "Please rotate your device to portrait orientation."}
+        </div>
+      </OrientationDiv>
+    );
+  }
+
+  if (config.setupTarget === "local") {
+    return (
+      <ContainerDiv>
+        <LocalStart />
+      </ContainerDiv>
+    );
+  }
+
+  const initialScreen = config.initialScreen;
+  const isIe = checkForIeBrowser();
+  const knownAccessMode = [
+    "anonymous",
+    "partId-access",
+    "partId",
+    "access",
+  ].includes(initialScreen);
+  const showWelcome =
+    !isIe &&
+    knownAccessMode &&
+    (initialScreen === "anonymous" || Boolean(displayLandingContent));
+  const showLogin = !isIe && !showWelcome && initialScreen === "partId-access";
+  const showPartId = !isIe && !showWelcome && initialScreen === "partId";
+  const showAccess = !isIe && !showWelcome && initialScreen === "access";
+
+  const TitleBar = useMobileLayout ? MobileSortTitleBar : SortTitleBar;
+  const Container = useMobileLayout ? MobileContainerDiv : ContainerDiv;
+  const Content = useMobileLayout ? MobileContentDiv : ContentDiv;
+  const Login = useMobileLayout ? MobileLogInScreen : LogInScreen;
+  const Participant = useMobileLayout ? MobilePartIdScreen : PartIdScreen;
+  const Access = useMobileLayout ? MobileAccessCodeScreen : AccessCodeScreen;
+
+  return (
+    <>
+      <TitleBar $background={config.headerBarColor}>{landingHead}</TitleBar>
+      {!useMobileLayout && !isIe && <LandingModal />}
+      <Container>
+        {isIe && <InternetExplorerWarning />}
+        {!isIe && !knownAccessMode && (
+          <p role="alert">
+            The survey access mode is not configured correctly.
+          </p>
+        )}
+        {showLogin && <Login />}
+        {showPartId && <Participant />}
+        {showAccess && <Access />}
+        {showWelcome && (
+          <Content>
+            <div>{useMobileLayout ? mobileWelcomeText : welcomeText}</div>
+          </Content>
+        )}
+      </Container>
+    </>
+  );
 };
 
 export default LandingPage;
@@ -550,16 +682,6 @@ const fadeIn = keyframes`
   }
 `;
 
-const fadeOut = keyframes`
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-`;
-
 const ContainerDiv = styled.div`
   display: flex;
   flex-direction: column;
@@ -571,61 +693,42 @@ const ContainerDiv = styled.div`
   margin-top: 50px;
 
   img {
+    max-width: 100%;
+    height: auto;
     margin-top: 20px;
     margin-bottom: 20px;
   }
   iframe {
+    max-width: 100%;
     margin-top: 20px;
     margin-bottom: 20px;
   }
 `;
 
-const MobileContainerDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 70px;
-  padding-top: 50px;
-  transition: 0.3s ease all;
+const MobileContainerDiv = styled(ContainerDiv)`
   margin-top: 20px;
-  /* border: 2px solid red; */
   color: ${(props) => {
     return props.theme.mobileText;
   }};
-
-  img {
-    margin-top: 20px;
-    margin-bottom: 20px;
-  }
-  iframe {
-    margin-top: 20px;
-    margin-bottom: 20px;
-  }
 `;
 
 const ContentDiv = styled.div`
   display: flex;
   width: 75vw;
   font-size: 1.25em;
-  visibility: ${(props) => (props.view ? "hidden" : "visible")};
-  animation: ${(props) => (props.view ? fadeOut : fadeIn)} 0.5s linear;
-  transition: visibility 0.5s linear;
+  animation: ${fadeIn} 0.5s linear;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   justify-content: center;
   align-items: center;
 `;
 
-const MobileContentDiv = styled.div`
-  display: flex;
+const MobileContentDiv = styled(ContentDiv)`
   flex-wrap: wrap;
   width: 90vw;
   height: 100%;
-  font-size: 4.1vw;
-  visibility: ${(props) => (props.view ? "hidden" : "visible")};
-  animation: ${(props) => (props.view ? fadeOut : fadeIn)} 0.5s linear;
-  transition: visibility 0.5s linear;
-  justify-content: center;
-  align-items: center;
+  font-size: max(1rem, 4.1vw);
   color: ${(props) => {
     return props.theme.mobileText;
   }};
@@ -637,12 +740,14 @@ const MobileContentDiv = styled.div`
 `;
 
 const SortTitleBar = styled.div`
-  width: 100vw;
+  width: 100%;
+  box-sizing: border-box;
+  left: 0;
   padding-left: 1.5vw;
   padding-right: 1.5vw;
   padding-top: 8px;
   min-height: 50px;
-  background-color: ${(props) => props.background};
+  background-color: ${(props) => props.$background};
   display: flex;
   justify-content: center;
   align-items: center;
@@ -653,21 +758,8 @@ const SortTitleBar = styled.div`
   top: 0;
 `;
 
-const MobileSortTitleBar = styled.div`
-  width: 100vw;
-  padding-left: 1.5vw;
-  padding-right: 1.5vw;
-  padding-top: 8px;
-  min-height: 50px;
-  background-color: ${(props) => props.background};
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: white;
-  font-weight: bold;
+const MobileSortTitleBar = styled(SortTitleBar)`
   font-size: 18px;
-  position: fixed;
-  top: 0;
 `;
 
 const OrientationDiv = styled.div`
@@ -677,6 +769,7 @@ const OrientationDiv = styled.div`
   color: ${(props) => {
     return props.theme.mobileText;
   }};
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  min-height: 100vh;
+  text-align: center;
 `;
