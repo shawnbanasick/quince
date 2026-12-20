@@ -1,316 +1,175 @@
+// ** opt 2024-06-19 */
+
 import ReactModal from "react-modal";
 import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
-import MobileValueButton from "./MobileValueButton";
 import MobileStatementBox from "./MobileStatementBox";
+import MobilePresortButtons from "./MobilePresortButtons";
+import mobileCardColor from "./mobileCardColor";
 import { useState } from "react";
-import PropTypes from "prop-types";
-import EmojiN3 from "../../assets/emojiN3.svg?react";
-import Emoji0 from "../../assets/emoji0.svg?react";
-import Emoji3 from "../../assets/emoji3.svg?react";
 
-const getLangObj = (state) => state.langObj;
-const getMapObj = (state) => state.mapObj;
-const getTriggerMobilePresortRedoModal = (state) => state.triggerMobilePresortRedoModal;
-const getSetTriggerMobilePresortRedoModal = (state) => state.setTriggerMobilePresortRedoModal;
-const getMobilePresortFontSize = (state) => state.mobilePresortFontSize;
+const parse = (value) => ReactHtmlParser(decodeHTML(value ?? "") || "");
+const plain = (value) =>
+  String(decodeHTML(value ?? "") ?? "").replace(/<[^>]*>/g, "");
 
-const MobilePresortRedoModal = (props) => {
-  // *** STATE
-  const langObj = useSettingsStore(getLangObj);
-  const mapObj = useSettingsStore(getMapObj);
-  const triggerMobilePresortRedoModal = useStore(getTriggerMobilePresortRedoModal);
-  const setTriggerMobilePresortRedoModal = useStore(getSetTriggerMobilePresortRedoModal);
-  const moveTopMobileHead = ReactHtmlParser(decodeHTML(langObj.mobilePresortRedoModalHead)) || "";
-  const mobilePresortFontSize = useStore(getMobilePresortFontSize);
+const RedoContent = ({
+  statement,
+  clickFunction,
+  onClose,
+  lang,
+  mapObj,
+  fontSize,
+  error,
+}) => {
+  const [value, setValue] = useState(Number(statement.psValue));
+  return (
+    <>
+      <CloseRow>
+        <ModalButton
+          type="button"
+          aria-label={plain(lang.mobileModalButtonCancel) || "Close"}
+          onClick={onClose}
+        >
+          ×
+        </ModalButton>
+      </CloseRow>
+      <Heading id="mobilePresortRedoHeading">
+        {parse(lang.mobilePresortRedoModalHead)}
+      </Heading>
+      <MobileStatementBox
+        statement={statement.statement}
+        fontSize={+fontSize}
+        backgroundColor={mobileCardColor(value, mapObj)}
+      />
+      <Labels>
+        <span>{parse(lang.mobilePresortAssignLeft)}</span>
+        <span>{parse(lang.mobilePresortAssignRight)}</span>
+      </Labels>
+      <MobilePresortButtons
+        mapObj={mapObj}
+        onAssign={setValue}
+        selected={value}
+        redo
+        labels={[
+          plain(lang.mobilePresortAssignLeft),
+          "Neutral",
+          plain(lang.mobilePresortAssignRight),
+        ]}
+      />
+      {error && <p role="alert">{error}</p>}
+      <Actions>
+        <ModalButton type="button" onClick={onClose}>
+          {parse(lang.mobileModalButtonCancel)}
+        </ModalButton>
+        <ModalButton
+          type="button"
+          disabled={![-2, 0, 2].includes(value)}
+          onClick={() => clickFunction(value)}
+        >
+          {parse(lang.mobilePresortRedoModalConfirmButton)}
+        </ModalButton>
+      </Actions>
+    </>
+  );
+};
 
-  // Emoji display
-  const useColLabelEmojiPresort = mapObj.useColLabelEmojiPresort;
-
-  // *** LANGUAGE TRANSLATION *** //
-  let moveTopMobileText = "";
-  // let showStatement = true;
-
-  let [characteristics, setCharacteristics] = useState({
-    backgroundColor: "#e5e5e5",
-    value: 0,
-  });
-
-  const clickPositive = () => {
-    setCharacteristics({ backgroundColor: "#BCF0DA", value: 2 });
-  };
-
-  const clickNegative = () => {
-    setCharacteristics({ backgroundColor: "#FBD5D5", value: -2 });
-  };
-
-  const clickUndecided = () => {
-    setCharacteristics({ backgroundColor: "#F3F4F6", value: 0 });
-  };
-
-  const okButtonText =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortRedoModalConfirmButton)) || "";
-  const cancelButtonText = ReactHtmlParser(decodeHTML(langObj.mobileModalButtonCancel)) || "";
-  const assignLeft = ReactHtmlParser(decodeHTML(langObj.mobilePresortAssignLeft)) || "";
-  const assignRight = ReactHtmlParser(decodeHTML(langObj.mobilePresortAssignRight)) || "";
-
-  const onCloseModal = () => {
-    setCharacteristics({ backgroundColor: "#e5e5e5", value: 0 });
-    setTriggerMobilePresortRedoModal(false);
-  };
-
-  const MainButtonRow =
-    useColLabelEmojiPresort[0] === "true" ? (
-      <ButtonRow>
-        <MobileValueButton
-          id={`-2`}
-          value={-2}
-          color={`#FBD5D5`}
-          onClick={clickNegative}
-          child={
-            <EmojiDiv>
-              {" "}
-              <EmojiN3 />{" "}
-            </EmojiDiv>
-          }
-        />
-        <MobileValueButton
-          id={`0`}
-          value={0}
-          color={`#F3F4F6`}
-          onClick={clickUndecided}
-          child={
-            <EmojiDiv>
-              {" "}
-              <Emoji0 />{" "}
-            </EmojiDiv>
-          }
-        />
-
-        <MobileValueButton
-          id={`2`}
-          value={2}
-          color={`#BCF0DA`}
-          onClick={clickPositive}
-          child={
-            <EmojiDiv>
-              {" "}
-              <Emoji3 />{" "}
-            </EmojiDiv>
-          }
-        />
-      </ButtonRow>
-    ) : (
-      <ButtonRow>
-        <MobileValueButton
-          id={`-2`}
-          value={-2}
-          // text={`-`}
-          color={`#FBD5D5`}
-          child={<div>-</div>}
-          onClick={clickNegative}
-        />
-        <MobileValueButton
-          id={`0`}
-          value={0}
-          // text={`?`}
-          child={<div>?</div>}
-          color={`#F3F4F6`}
-          onClick={clickUndecided}
-        />
-
-        <MobileValueButton
-          id={`2`}
-          value={2}
-          child={<div>+</div>}
-          // text={`+`}
-          color={`#BCF0DA`}
-          onClick={clickPositive}
-        />
-      </ButtonRow>
-    );
-
-  const customStyles = {
-    content: {
-      display: "flex",
-      justifySelf: "center",
-      flexDirection: "column",
-      // justifyContent: "center",
-      alignItems: "center",
-      // border: "2px solid gray",
-      backgroundColor: "#ffffff",
-      borderRadius: "10px",
-      padding: "0px",
-      paddingBottom: "10px",
-      width: "90vw",
-      maxHeight: "60vh",
-      overflowY: "scroll",
-      WebkitOverflowScrolling: "touch",
-    },
-  };
-
+const MobilePresortRedoModal = ({
+  statement,
+  clickFunction,
+  onClose,
+  error,
+}) => {
+  const lang = useSettingsStore((state) => state.langObj);
+  const mapObj = useSettingsStore((state) => state.mapObj);
+  const open = useStore((state) => state.triggerMobilePresortRedoModal);
+  const fontSize = useStore((state) => state.mobilePresortFontSize);
   return (
     <ReactModal
-      isOpen={triggerMobilePresortRedoModal}
-      onClose={onCloseModal}
-      center
-      style={customStyles}
+      isOpen={Boolean(open && statement)}
+      onRequestClose={onClose}
+      aria={{ labelledby: "mobilePresortRedoHeading" }}
       overlayClassName="Overlay"
+      style={customStyles}
     >
-      <CloseDiv>
-        <CloseButton onClick={onCloseModal}>X</CloseButton>
-      </CloseDiv>
-
-      <ModalHeader>{moveTopMobileHead}</ModalHeader>
-      <hr />
-      <ModalContent>{moveTopMobileText}</ModalContent>
-      <MobileStatementBox
-        backgroundColor={characteristics.backgroundColor}
-        statement={props.statement.current.statement}
-        fontSize={+mobilePresortFontSize}
-      />
-      <ButtonRowLabel>
-        <AssignDiv>{assignLeft}</AssignDiv>
-        <AssignDiv>{assignRight}</AssignDiv>
-      </ButtonRowLabel>
-      {MainButtonRow}
-      <ButtonContainer>
-        <ModalButton onClick={onCloseModal}>{cancelButtonText}</ModalButton>
-        <ModalButton
-          onClick={() => {
-            (props.clickFunction(characteristics.value), onCloseModal());
-          }}
-        >
-          {okButtonText}
-        </ModalButton>
-      </ButtonContainer>
+      {open && statement && (
+        <RedoContent
+          key={statement.id}
+          statement={statement}
+          clickFunction={clickFunction}
+          onClose={onClose}
+          lang={lang ?? {}}
+          mapObj={mapObj}
+          fontSize={fontSize}
+          error={error}
+        />
+      )}
     </ReactModal>
   );
 };
 
-MobilePresortRedoModal.propTypes = {
-  clickFunction: PropTypes.func.isRequired,
-  statement: PropTypes.object.isRequired,
-};
-
 export default MobilePresortRedoModal;
 
-const ModalHeader = styled.div`
-  font-size: 24px;
-  line-height: 1.42;
-  padding: 10px 0px 10px 0px;
-
-  hr {
-    color: black;
-  }
+const customStyles = {
+  content: {
+    position: "absolute",
+    inset: "50% auto auto 50%",
+    transform: "translate(-50%, -50%)",
+    width: "90vw",
+    maxHeight: "85vh",
+    boxSizing: "border-box",
+    display: "flex",
+    alignItems: "center",
+    flexDirection: "column",
+    backgroundColor: "#fff",
+    borderRadius: "10px",
+    padding: "10px",
+    overflowY: "auto",
+  },
+};
+const Heading = styled.h2`
+  font-size: 1.4rem;
+  text-align: center;
+  margin: 10px 0;
 `;
-
-const ModalContent = styled.div`
-  margin-top: 15px;
-`;
-
-const ButtonContainer = styled.div`
+const Labels = styled.div`
   display: flex;
-  flex-direction: row;
   width: 100%;
-  height: 50px;
-  justify-content: space-around;
-  margin-top: 30px;
-  button {
-    width: 100px;
-    height: 40px;
-    border-radius: 5px;
-    border: 1px solid #d3d3d3;
-    background-color: white;
-    color: ${(props) => {
-      return props.theme.mobileText;
-    }};
-    font-weight: bold;
-    font-size: 1.2rem;
-  }
-`;
-
-const ModalButton = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100px;
-  height: 40px;
-  border-radius: 5px;
-  border: 1px solid #d3d3d3;
-  background-color: #dedede;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-  font-weight: bold;
-  font-size: 1.2rem;
-`;
-
-const ButtonRowLabel = styled.div`
-  display: flex;
-  justify-self: center;
   justify-content: space-between;
-  width: 85vw;
-  min-height: 6vh;
-  margin-top: 5px;
-  align-items: flex-end;
-  font-size: 2.5vh;
-`;
-
-const ButtonRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 5px;
-  margin-bottom: 20px;
-  width: 85vw;
-  height: 30px;
-  justify-self: center;
-`;
-
-const AssignDiv = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  margin: 8px 0 0;
   text-align: center;
   font-size: 1.5vh;
-  width: 28vw;
-`;
-
-const CloseButton = styled.button`
-  background-color: red;
-  float: right;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  padding: 10px;
-  width: 40px;
-  font-size: 16px;
-  cursor: pointer;
-  &:hover {
-    background-color: #555;
+  span {
+    max-width: 45%;
   }
 `;
+const Actions = styled.div`
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  justify-content: space-around;
+  flex-shrink: 0;
+`;
+const ModalButton = styled.button`
+  padding: 8px;
+  min-height: 44px;
+  min-width: 100px;
+  border: 1px solid #d3d3d3;
+  border-radius: 5px;
+  background-color: #dedede;
+  color: ${({ theme }) => theme.mobileText};
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: pointer;
+`;
 
-const CloseDiv = styled.div`
+const CloseRow = styled.div`
   display: flex;
   justify-content: flex-end;
   width: 100%;
-  margin-top: 0px;
-`;
-
-const EmojiDiv = styled.div`
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  svg {
-    width: 100%;
-    height: 100%;
+  button {
+    min-width: 44px;
   }
 `;

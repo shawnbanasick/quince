@@ -1,4 +1,6 @@
-import { useEffect, useRef, useCallback } from "react";
+// ** opt 2024-06-19 */
+
+import { useEffect, useRef, useCallback, useState } from "react";
 import styled from "styled-components";
 import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
 import PleaseLogInFirst from "./PleaseLogInFirst";
@@ -7,732 +9,466 @@ import decodeHTML from "../../utilities/decodeHTML";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 import MobileStatementBox from "./MobileStatementBox";
-import MobileValueButton from "./MobileValueButton";
 import MobilePreviousAssignmentBox from "./MobilePreviousAssignmentBox";
 import useScreenOrientation from "../../utilities/useScreenOrientation";
-import mobileCardColor from "./mobileCardColor";
-import useLocalStorage from "../../utilities/useLocalStorage";
 import calcThinDisplayControllerArray from "./calcThinDisplayControllerArray";
 import MobileModal from "../../utilities/MobileModal";
 import MobilePresortRedoModal from "./MobilePresortRedoModal";
+import MobilePresortFinishedModal from "./MobilePresortFinishedModal";
+import MobilePresortButtons from "./MobilePresortButtons";
+import mobileCardColor from "./mobileCardColor";
+import {
+  loadPresort,
+  nextAssignment,
+  redoAssignment,
+  persistPresort,
+  readJSON,
+} from "./mobilePresortState";
 import HelpSymbol from "../../assets/helpSymbol.svg?react";
-import EmojiN5 from "../../assets/emojiN5.svg?react";
-import EmojiN4 from "../../assets/emojiN4.svg?react";
-import EmojiN3 from "../../assets/emojiN3.svg?react";
-import EmojiN2 from "../../assets/emojiN2.svg?react";
-import EmojiN1 from "../../assets/emojiN1.svg?react";
-import Emoji0 from "../../assets/emoji0.svg?react";
-import Emoji1 from "../../assets/emoji1.svg?react";
-import Emoji2 from "../../assets/emoji2.svg?react";
-import Emoji3 from "../../assets/emoji3.svg?react";
-import Emoji4 from "../../assets/emoji4.svg?react";
-import Emoji5 from "../../assets/emoji5.svg?react";
 
-const getLangObj = (state) => state.langObj;
-const getConfigObj = (state) => state.configObj;
-const getMapObj = (state) => state.mapObj;
-const getStatementsObj = (state) => state.statementsObj;
-const getIsLoggedIn = (state) => state.isLoggedIn;
-const getSetCurrentPage = (state) => state.setCurrentPage;
-const getSetProgressScore = (state) => state.setProgressScore;
-const getResetColumnStatements = (state) => state.resetColumnStatements;
-const getSetTriggerMobilePresortFinishedModal = (state) =>
-  state.setTriggerMobilePresortFinishedModal;
-const getSetPresortFinished = (state) => state.setPresortFinished;
-const getMobilePresortFontSize = (state) => state.mobilePresortFontSize;
-const getSetTriggerMobilePresortRedoModal = (state) =>
-  state.setTriggerMobilePresortRedoModal;
-const getSetTriggerMobilePresortHelpModal = (state) =>
-  state.setTriggerMobilePresortHelpModal;
-const getTriggerHelpModal = (state) => state.triggerMobilePresortHelpModal;
-const getTriggerFinishedModal = (state) =>
-  state.triggerMobilePresortFinishedModal;
-const getSetTriggerFinishedModal = (state) =>
-  state.setTriggerMobilePresortFinishedModal;
-const getTriggerMobilePresortPreventNavModal = (state) =>
-  state.triggerMobilePresortPreventNavModal;
-const getSetTriggerMobilePresortPreventNavModal = (state) =>
-  state.setTriggerMobilePresortPreventNavModal;
-
-const MobilePresortPage = () => {
-  // GLOBAL STATE
-  const langObj = useSettingsStore(getLangObj);
-  const configObj = useSettingsStore(getConfigObj);
-  const mapObj = useSettingsStore(getMapObj);
-  const statementsObj = useSettingsStore(getStatementsObj);
-  const isLoggedIn = useSettingsStore(getIsLoggedIn);
-  const setCurrentPage = useStore(getSetCurrentPage);
-  const setProgressScore = useStore(getSetProgressScore);
-  const resetColumnStatements = useSettingsStore(getResetColumnStatements);
-  const setPresortFinished = useStore(getSetPresortFinished);
-  const mobilePresortFontSize = useStore(getMobilePresortFontSize);
-  const setTriggerMobilePresortRedoModal = useStore(
-    getSetTriggerMobilePresortRedoModal,
-  );
-  const setTriggerPresortFinishedModal = useStore(
-    getSetTriggerMobilePresortFinishedModal,
-  );
-  const triggerHelpModal = useStore(getTriggerHelpModal);
-  const setTriggerHelpModal = useStore(getSetTriggerMobilePresortHelpModal);
-  const triggerFinishedModal = useStore(getTriggerFinishedModal);
-  const setTriggerFinishedModal = useStore(getSetTriggerFinishedModal);
-
-  // Emoji display
-  const useColLabelEmojiPresort = mapObj.useColLabelEmojiPresort;
-
-  const emojiArray = [
-    <EmojiN5 key="emojiN5" />,
-    <EmojiN4 key="emojiN4" />,
-    <EmojiN3 key="emojiN3" />,
-    <EmojiN2 key="emojiN2" />,
-    <EmojiN1 key="emojiN1" />,
-    <Emoji0 key="emoji0" />,
-    <Emoji1 key="emoji1" />,
-    <Emoji2 key="emoji2" />,
-    <Emoji3 key="emoji3" />,
-    <Emoji4 key="emoji4" />,
-    <Emoji5 key="emoji5" />,
-  ];
-
-  // ***********************
-  // *** TEXT LOCALIZATION *****************
-  // ***********************
-  const titleText =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortConditionsOfInstruction)) ||
-    "";
-  const completedLabel =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortCompletedLabel)) || "";
-  const assignLeft =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortAssignLeft)) || "";
-  const assignRight =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortAssignRight)) || "";
-  const mobilePresortProcessCompleteMessage =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortProcessCompleteMessage)) ||
-    "";
-  const screenOrientationText =
-    ReactHtmlParser(decodeHTML(langObj.screenOrientationText)) || "";
-  const expandViewMessage =
-    ReactHtmlParser(decodeHTML(langObj.expandViewMessage)) || "";
-  const presortHelpModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortHelpModalHead)) || "";
-  const presortHelpModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortHelpModalText)) || "";
-
-  const triggerPreventNavModal = useStore(
-    getTriggerMobilePresortPreventNavModal,
-  );
-  const setTriggerPreventNavModal = useStore(
-    getSetTriggerMobilePresortPreventNavModal,
-  );
-  const preventNavModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortPreventNavModalHead)) || "";
-  const preventNavModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortPreventNavModalText)) || "";
-  const finishedModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortFinishedModalHead)) || "";
-  const finishedModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobilePresortFinishedModalText)) || "";
-
-  // ******************* //
-  // *** LOCAL STATE **************************** //
-  //******************** //
-  const storedPresortArray =
-    JSON.parse(localStorage.getItem("presortArray") ?? "[]") || [];
-  let [presortArray2, setPresortArray2] = useLocalStorage("presortArray2", [
-    ...storedPresortArray,
-  ]);
-
-  let [statementCount, setStatementCount] = useLocalStorage(
-    "m_PresortStatementCount",
-    0,
-  );
-
-  const storedPresortResults =
-    JSON.parse(localStorage.getItem("m_PresortResults") ?? "[]") || [];
-  let [m_PresortResults, setm_PresortResults] = useLocalStorage(
-    "m_PresortResults",
-    storedPresortResults,
-  );
-
-  // ***********************
-  // *** USE HOOKS ******************
-  // ***********************
-  let screenOrientation = useScreenOrientation();
-  let redoCardId = useRef({ id: "", statement: "" });
-
-  // set time on page
-  const startTimeRef = useRef(null);
-  useEffect(() => {
-    startTimeRef.current = Date.now();
-    const setStateAsync = async () => {
-      await setCurrentPage("presort");
-      localStorage.setItem("currentPage", "presort");
-      await setProgressScore(20);
-    };
-    setStateAsync();
-    return () => {
-      calculateTimeOnPage(startTimeRef.current, "presortPage", "presortPage");
-    };
-  }, [setCurrentPage, setProgressScore]);
-
-  // TODO *** move to landing page - reset statements when reloading for new participant ***
-  let columnStatements = statementsObj.columnStatements;
-
-  if (configObj.setupTarget === "local") {
-    columnStatements = JSON.parse(JSON.stringify(resetColumnStatements));
+const parse = (value) => ReactHtmlParser(decodeHTML(value ?? "") || "");
+const plain = (value) =>
+  String(decodeHTML(value ?? "") ?? "").replace(/<[^>]*>/g, "");
+const isHidden = () => {
+  try {
+    const display = readJSON(localStorage, "m_PresortDisplayStatements", {
+      display: true,
+    });
+    return display?.display === false || display?.display === "false";
+  } catch (error) {
+    console.error(error);
+    return true;
   }
+};
+const modalIsOpen = () => {
+  const live = useStore.getState();
+  return (
+    live.triggerMobilePresortHelpModal ||
+    live.triggerMobilePresortRedoModal ||
+    live.triggerMobilePresortFinishedModal ||
+    live.triggerMobilePresortPreventNavModal
+  );
+};
+const safeLoad = (mapObj) => {
+  try {
+    return { state: loadPresort(localStorage, mapObj), error: "" };
+  } catch (error) {
+    console.error(error);
+    return { state: null, error: error.message };
+  }
+};
 
-  const initialScreen = configObj.initialScreen;
-  // const imageSort = configObj.useImages;
+const MobilePresortContent = () => {
+  const lang = useSettingsStore((state) => state.langObj) ?? {};
+  const config = useSettingsStore((state) => state.configObj) ?? {};
+  const mapObj = useSettingsStore((state) => state.mapObj);
+  const setCurrentPage = useStore((state) => state.setCurrentPage);
+  const setProgressScore = useStore((state) => state.setProgressScore);
+  const setPresortFinished = useStore((state) => state.setPresortFinished);
+  const fontSize = useStore((state) => state.mobilePresortFontSize);
+  const helpOpen = useStore((state) => state.triggerMobilePresortHelpModal);
+  const setHelpOpen = useStore(
+    (state) => state.setTriggerMobilePresortHelpModal,
+  );
+  const redoOpen = useStore((state) => state.triggerMobilePresortRedoModal);
+  const setRedoOpen = useStore(
+    (state) => state.setTriggerMobilePresortRedoModal,
+  );
+  const finishedOpen = useStore(
+    (state) => state.triggerMobilePresortFinishedModal,
+  );
+  const setFinishedOpen = useStore(
+    (state) => state.setTriggerMobilePresortFinishedModal,
+  );
+  const preventOpen = useStore(
+    (state) => state.triggerMobilePresortPreventNavModal,
+  );
+  const setPreventOpen = useStore(
+    (state) => state.setTriggerMobilePresortPreventNavModal,
+  );
 
-  // ***********************
-  // *** EVENT HANDLERS ***************
-  // ***********************
-  const handleOpenHelpModal = () => {
-    setTriggerHelpModal(true);
-  };
+  const [initial] = useState(() => safeLoad(mapObj));
+  const [state, setState] = useState(initial.state);
+  const stateRef = useRef(initial.state);
+  const [error, setError] = useState(initial.error);
+  const [redoCard, setRedoCard] = useState(null);
+  const busy = useRef(false);
+  const orientation = useScreenOrientation();
+  const landscape =
+    typeof orientation === "string" && orientation.startsWith("landscape");
+  const hidden = Boolean(state?.hidden || isHidden());
+  const blocked = Boolean(
+    helpOpen || redoOpen || finishedOpen || preventOpen || landscape,
+  );
 
-  const handleRedo = (e) => {
-    setTriggerMobilePresortRedoModal(true);
-    redoCardId.current.id = e.target.dataset.id;
-    redoCardId.current.statement = e.target.dataset.statement;
-  };
-  const handleClickNegative = () => {
-    processClick(-2);
-    if (navigator.vibrate) {
-      navigator.vibrate(100);
+  useEffect(() => {
+    const start = Date.now();
+    setCurrentPage("presort");
+    try {
+      localStorage.setItem("currentPage", "presort");
+    } catch (err) {
+      console.error(err);
     }
-  };
-  const handleClickNeutral = () => {
-    processClick(0);
-    if (navigator.vibrate) {
-      navigator.vibrate(100);
-    }
-  };
-  const handleClickPositive = () => {
-    processClick(2);
-    if (navigator.vibrate) {
-      navigator.vibrate(100);
-    }
-  };
+    setProgressScore(20);
+    // A previous unmounted redo modal cannot be reconstructed without its card.
+    setRedoOpen(false);
+    return () => calculateTimeOnPage(start, "presortPage", "presortPage");
+  }, [setCurrentPage, setProgressScore, setRedoOpen]);
 
-  const handleRedoClick = (value) => {
-    setTriggerMobilePresortRedoModal(false);
+  useEffect(() => {
+    setPresortFinished(Boolean(stateRef.current?.finalized));
+  }, [setPresortFinished]);
 
-    const updatedResults = m_PresortResults.map((item) => {
-      if (item.id !== redoCardId.current.id) return item;
-      return {
-        ...item,
-        psValue: value,
-        color: mobileCardColor(value),
-        pinkChecked: value < 0,
-        yellowChecked: value === 0,
-        greenChecked: value > 0,
-      };
-    });
-
-    updatedResults.sort((a, b) => {
-      let aVal = +a.id.slice(1);
-      let bVal = +b.id.slice(1);
-      if (a.psValue === b.psValue) return aVal - bVal;
-      return b.psValue - a.psValue;
-    });
-
-    setm_PresortResults(updatedResults);
-
-    let selectedPosItems = updatedResults.filter((item) => +item.psValue > 0);
-    let selectedNegItems = updatedResults.filter((item) => +item.psValue < 0);
-
-    localStorage.setItem("selectedPosItems", JSON.stringify(selectedPosItems));
-    localStorage.setItem("selectedNegItems", JSON.stringify(selectedNegItems));
-
-    let sortRightArrays = JSON.parse(localStorage.getItem("sortRightArrays"));
-    let sortLeftArrays = JSON.parse(localStorage.getItem("sortLeftArrays"));
-    let remainingPosCount = selectedPosItems.length;
-    let remainingNegCount = selectedNegItems.length;
-
-    calcThinDisplayControllerArray(
-      remainingPosCount,
-      remainingNegCount,
-      sortRightArrays,
-      sortLeftArrays,
-    );
-  };
-
-  const processClick = useCallback(
-    (value) => {
+  const commit = useCallback(
+    (next) => {
+      if (!next || isHidden()) return false;
       try {
-        if (presortArray2.length > 0) {
-          // remove first object from array
-          const newPresortArray2 = [...presortArray2];
-          const currentObj = { ...newPresortArray2.shift() };
-          const newCount = statementCount + 1;
-          setPresortArray2(newPresortArray2);
-          setStatementCount(newCount);
-
-          // create object
-          if (value > 0) {
-            currentObj.pinkChecked = false;
-            currentObj.yellowChecked = false;
-            currentObj.greenChecked = true;
-          } else if (value < 0) {
-            currentObj.pinkChecked = true;
-            currentObj.yellowChecked = false;
-            currentObj.greenChecked = false;
-          } else {
-            currentObj.pinkChecked = false;
-            currentObj.yellowChecked = true;
-            currentObj.greenChecked = false;
-          }
-
-          currentObj.psValue = value;
-          currentObj.color = mobileCardColor(value);
-
-          const newResults = [...m_PresortResults, { ...currentObj }];
-          newResults.sort((a, b) => {
-            let aVal = +a.id.slice(1);
-            let bVal = +b.id.slice(1);
-            if (a.psValue === b.psValue) {
-              return aVal - bVal;
-            }
-            return b.psValue - a.psValue;
-          });
-          setm_PresortResults(newResults);
-
-          let selectedPosItems = newResults.filter((item) => {
-            return +item.psValue > 0;
-          });
-          let selectedNegItems = newResults.filter((item) => {
-            return +item.psValue < 0;
-          });
-
-          localStorage.setItem(
-            "selectedPosItems",
-            JSON.stringify(selectedPosItems),
-          );
-          localStorage.setItem(
-            "selectedNegItems",
-            JSON.stringify(selectedNegItems),
-          );
-
-          if (newPresortArray2.length === 0) {
-            let sortRightArrays = JSON.parse(
-              localStorage.getItem("sortRightArrays"),
-            );
-            let sortLeftArrays = JSON.parse(
-              localStorage.getItem("sortLeftArrays"),
-            );
-            let newCols = JSON.parse(localStorage.getItem("newCols"));
-            let remainingPosCount = selectedPosItems.length;
-            let remainingNegCount = selectedNegItems.length;
-
-            let thinDisplayControllerArray = calcThinDisplayControllerArray(
-              remainingPosCount,
-              remainingNegCount,
-              sortRightArrays,
-              sortLeftArrays,
-            );
-
-            localStorage.setItem(
-              "thinDisplayControllerArray",
-              JSON.stringify(thinDisplayControllerArray),
-            );
-
-            // *** update newCols ***
-            newCols.statementList = newResults;
-            localStorage.setItem("newCols", JSON.stringify(newCols));
-
-            setTriggerPresortFinishedModal(true);
-            localStorage.setItem("m_PresortFinished", "true");
-          }
-        }
-      } catch (error) {
-        console.error(error);
+        const old = stateRef.current;
+        const committed = persistPresort(
+          localStorage,
+          next,
+          calcThinDisplayControllerArray,
+        );
+        stateRef.current = committed;
+        setState(committed);
+        setError("");
+        setPresortFinished(committed.finalized);
+        if (committed.finalized && !old?.finalized) setFinishedOpen(true);
+        return true;
+      } catch (err) {
+        console.error(err);
+        setError(
+          err.message || "Unable to save the presort. Please try again.",
+        );
+        return false;
       }
     },
-    [
-      presortArray2,
-      statementCount,
-      m_PresortResults,
-      setPresortArray2,
-      setStatementCount,
-      setm_PresortResults,
-      setTriggerPresortFinishedModal,
-    ],
+    [setPresortFinished, setFinishedOpen],
   );
 
-  // *******************************************
-  // *** KEYBOARD SHORTCUTS (FOR DEV TESTING) ***************
-  // ****************************************
-  useEffect(() => {
-    const handleKeyUp = (event) => {
-      if (event.key === "1" || event.key === 1) {
-        processClick(-2);
-      } else if (event.key === "2" || event.key === 2) {
-        processClick(0);
-      } else if (event.key === "3" || event.key === 3) {
-        processClick(2);
-      } else {
+  const processClick = useCallback(
+    (value, expectedId) => {
+      if (
+        blocked ||
+        modalIsOpen() ||
+        isHidden() ||
+        busy.current ||
+        !stateRef.current ||
+        stateRef.current.hidden
+      )
         return;
+      const current = stateRef.current;
+      // Ignore events originating from an already replaced card.
+      if (current.remaining[0]?.id !== expectedId || !expectedId) return;
+      busy.current = true;
+      try {
+        if (
+          commit(nextAssignment(current, value, mapObj)) &&
+          typeof navigator.vibrate === "function"
+        ) {
+          try {
+            navigator.vibrate(100);
+          } catch {
+            /* optional feedback */
+          }
+        }
+      } finally {
+        busy.current = false;
+      }
+    },
+    [blocked, commit, mapObj],
+  );
+
+  const closeRedo = () => {
+    setRedoOpen(false);
+    setRedoCard(null);
+  };
+
+  const handleRedo = (item) => {
+    if (blocked || modalIsOpen() || isHidden() || stateRef.current?.hidden)
+      return;
+    setRedoCard(item);
+    setRedoOpen(true);
+  };
+  const handleRedoClick = (value) => {
+    if (!redoCard || busy.current || !stateRef.current) return;
+    busy.current = true;
+    try {
+      if (commit(redoAssignment(stateRef.current, redoCard.id, value, mapObj)))
+        closeRedo();
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const currentId = state?.remaining[0]?.id;
+  useEffect(() => {
+    if (blocked || !currentId || hidden) return;
+    const handleKeyUp = (event) => {
+      if (
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.repeat ||
+        event.target?.closest?.(
+          "input, textarea, select, [contenteditable], [role=dialog]",
+        )
+      )
+        return;
+      const values = { 1: -2, 2: 0, 3: 2 };
+      if (Object.hasOwn(values, event.key)) {
+        event.preventDefault();
+        processClick(values[event.key], currentId);
       }
     };
     window.addEventListener("keyup", handleKeyUp);
     return () => window.removeEventListener("keyup", handleKeyUp);
-  }, [processClick]);
+  }, [blocked, currentId, hidden, processClick]);
 
-  // **************************
-  // *** DELAYED UPDATE ***************
-  // **************************
-  const finishedRef = useRef(false);
+  // Recover older sessions that saved every assignment but failed finalization.
+  // Never rewrite newCols if the participant has advanced to later stages.
   useEffect(() => {
-    if (presortArray2.length === 0 && !finishedRef.current) {
-      finishedRef.current = true;
-      const timer = setTimeout(() => setPresortFinished(true), 100);
-      return () => clearTimeout(timer);
+    const current = stateRef.current;
+    if (
+      current &&
+      !current.hidden &&
+      !current.finalized &&
+      current.remaining.length === 0
+    ) {
+      commit(current);
     }
-  }, [presortArray2.length, setPresortFinished]);
+  }, [commit]);
 
-  // **************************
-  // *** EARLY RETURNS ***************
-  // **************************
-  if (initialScreen !== "anonymous") {
-    if (isLoggedIn === false) {
-      return <PleaseLogInFirst />;
-    }
-  }
-
-  if (screenOrientation === "landscape-primary") {
+  if (landscape)
     return (
       <OrientationDiv>
-        <h1>{screenOrientationText}</h1>
+        <h1>{parse(lang.screenOrientationText)}</h1>
       </OrientationDiv>
     );
-  }
 
-  // **************************
-  // *** RENDER VARIABLES ******************
-  // **************************
-  let totalStatements = columnStatements.statementList.length;
-
-  let displayStatements =
-    JSON.parse(localStorage.getItem("m_PresortDisplayStatements") ?? "{}") ||
-    {};
-
-  const MainButtonRow =
-    useColLabelEmojiPresort[0] === "true" ? (
-      <ButtonRow>
-        <MobileValueButton
-          id={`-2`}
-          value={-2}
-          color={`#FBD5D5`}
-          onClick={handleClickNegative}
-          data-testid="value-button-neg1"
-          child={
-            <EmojiDiv>
-              <EmojiDiv>
-                {emojiArray[+mapObj.presortEmojiNegativeIndex]}
-              </EmojiDiv>
-            </EmojiDiv>
-          }
-        />
-        <MobileValueButton
-          id={`0`}
-          value={0}
-          color={`#F3F4F6`}
-          onClick={handleClickNeutral}
-          data-testid="value-button-neu1"
-          child={
-            <EmojiDiv>
-              <EmojiDiv>
-                {emojiArray[+mapObj.presortEmojiNeutralIndex]}
-              </EmojiDiv>
-            </EmojiDiv>
-          }
-        />
-
-        <MobileValueButton
-          id={`2`}
-          value={2}
-          color={`#BCF0DA`}
-          onClick={handleClickPositive}
-          data-testid="value-button-pos1"
-          child={
-            <EmojiDiv>
-              <EmojiDiv>
-                {emojiArray[+mapObj.presortEmojiPositiveIndex]}
-              </EmojiDiv>
-            </EmojiDiv>
-          }
-        />
-      </ButtonRow>
-    ) : (
-      <ButtonRow>
-        <MobileValueButton
-          id={`-2`}
-          value={-2}
-          // text={`-`}
-          color={`#FBD5D5`}
-          child={<div>-</div>}
-          onClick={handleClickNegative}
-          data-testid="value-button-neg2"
-        />
-        <MobileValueButton
-          id={`0`}
-          value={0}
-          // text={`?`}
-          child={<div>?</div>}
-          color={`#F3F4F6`}
-          onClick={handleClickNeutral}
-          data-testid="value-button-neu2"
-        />
-
-        <MobileValueButton
-          id={`2`}
-          value={2}
-          child={<div>+</div>}
-          // text={`+`}
-          color={`#BCF0DA`}
-          onClick={handleClickPositive}
-          data-testid="value-button-pos2"
-        />
-      </ButtonRow>
-    );
-
-  // **************************
-  // *** ELEMENTS ******************
-  // **************************
+  const left = parse(lang.mobilePresortAssignLeft);
+  const right = parse(lang.mobilePresortAssignRight);
+  const labels = [
+    plain(lang.mobilePresortAssignLeft),
+    "Neutral",
+    plain(lang.mobilePresortAssignRight),
+  ];
   return (
     <Container>
-      <ModalDiv>
-        <MobileModal
-          head={presortHelpModalHead}
-          text={presortHelpModalText}
-          trigger={triggerHelpModal}
-          setTrigger={setTriggerHelpModal}
-          showArrow={true}
-          height={"450px"}
-        />
-        <MobilePresortRedoModal
-          clickFunction={handleRedoClick}
-          statement={redoCardId}
-        />
-        {/* <MobilePresortFinishedModal /> */}
-        <MobileModal
-          head={preventNavModalHead}
-          text={preventNavModalText}
-          trigger={triggerPreventNavModal}
-          setTrigger={setTriggerPreventNavModal}
-          showArrow={false}
-          height={"150px"}
-        />
-
-        <MobileModal
-          head={finishedModalHead}
-          text={finishedModalText}
-          trigger={triggerFinishedModal}
-          setTrigger={setTriggerFinishedModal}
-          showArrow={false}
-          height={"300px"}
-        />
-      </ModalDiv>
-      <SortTitleBar background={configObj.headerBarColor}>
-        {titleText}
-        <HelpContainer onClick={handleOpenHelpModal}>
-          <HelpSymbol />
-        </HelpContainer>
+      <MobileModal
+        head={parse(lang.mobilePresortHelpModalHead)}
+        text={parse(lang.mobilePresortHelpModalText)}
+        trigger={helpOpen}
+        setTrigger={setHelpOpen}
+        showArrow
+        height="450px"
+      />
+      <MobilePresortRedoModal
+        statement={redoCard}
+        clickFunction={handleRedoClick}
+        onClose={closeRedo}
+        error={error}
+      />
+      <MobileModal
+        head={parse(lang.mobilePresortPreventNavModalHead)}
+        text={parse(lang.mobilePresortPreventNavModalText)}
+        trigger={preventOpen}
+        setTrigger={setPreventOpen}
+        showArrow={false}
+        height="150px"
+      />
+      <MobilePresortFinishedModal />
+      <SortTitleBar $background={config.headerBarColor}>
+        {parse(lang.mobilePresortConditionsOfInstruction)}
+        <HelpButton
+          type="button"
+          aria-label={plain(lang.mobilePresortHelpModalHead) || "Help"}
+          onClick={() => setHelpOpen(true)}
+        >
+          <HelpSymbol aria-hidden="true" />
+        </HelpButton>
       </SortTitleBar>
-
-      {displayStatements.display ? (
-        <>
-          <MobileStatementBox
-            fontSize={+mobilePresortFontSize}
-            statement={presortArray2?.[0]?.statement}
-            backgroundColor={"#e5e5e5"}
-          />
-          <ButtonRowLabel>
-            <AssignDiv>{assignLeft}</AssignDiv>
-            <CountDiv>{`${statementCount} / ${totalStatements}`}</CountDiv>
-            <AssignDiv>{assignRight}</AssignDiv>
-          </ButtonRowLabel>
-          {MainButtonRow}
-          <RowText>{completedLabel}</RowText>
-          <MobilePreviousAssignmentBox
-            statements={m_PresortResults}
-            onClick={handleRedo}
-          />
-          <BoxSizeMessage>{expandViewMessage}</BoxSizeMessage>
-        </>
-      ) : (
-        <FinishedMessage>
-          <p>{mobilePresortProcessCompleteMessage}</p>
-        </FinishedMessage>
+      {error && (
+        <ErrorMessage role="alert">
+          {error}
+          {!state && (
+            <button type="button" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+          )}
+          {state &&
+            !state.hidden &&
+            !state.finalized &&
+            !state.remaining.length && (
+              <button type="button" onClick={() => commit(stateRef.current)}>
+                Retry
+              </button>
+            )}
+        </ErrorMessage>
       )}
-
-      {/* <PromptUnload />
-      <PresortModal />
-      <PresortPreventNavModal />
-      {imageSort ? (
-        <PresortDndImages cardFontSize={cardFontSize} />
-      ) : (
-        <PresortDND statements={statements} cardFontSize={cardFontSize} />
-      )} */}
+      {state &&
+        (hidden ? (
+          state.finalized ? (
+            <FinishedMessage>
+              {parse(lang.mobilePresortProcessCompleteMessage)}
+            </FinishedMessage>
+          ) : (
+            <ErrorMessage role="alert">
+              The saved presort is incomplete.
+            </ErrorMessage>
+          )
+        ) : (
+          <>
+            <MobileStatementBox
+              fontSize={+fontSize}
+              statement={
+                state.remaining.length
+                  ? state.remaining[0].statement
+                  : state.finalized
+                    ? parse(lang.mobilePresortEvaluationsComplete)
+                    : null
+              }
+              backgroundColor={mobileCardColor("unassigned", mapObj)}
+            />
+            <ButtonRowLabel>
+              <AssignDiv>{left}</AssignDiv>
+              <CountDiv>
+                {state.results.length} / {state.total}
+              </CountDiv>
+              <AssignDiv>{right}</AssignDiv>
+            </ButtonRowLabel>
+            <MobilePresortButtons
+              mapObj={mapObj}
+              labels={labels}
+              disabled={blocked || !currentId}
+              onAssign={(value) => processClick(value, currentId)}
+            />
+            <RowText>{parse(lang.mobilePresortCompletedLabel)}</RowText>
+            <MobilePreviousAssignmentBox
+              statements={state.results}
+              onClick={handleRedo}
+              redoLabel={plain(lang.mobilePresortRedoModalHead)}
+            />
+            <BoxSizeMessage>{parse(lang.expandViewMessage)}</BoxSizeMessage>
+          </>
+        ))}
     </Container>
   );
 };
 
+const MobilePresortPage = () => {
+  const initialScreen = useSettingsStore(
+    (state) => state.configObj?.initialScreen,
+  );
+  const isLoggedIn = useSettingsStore((state) => state.isLoggedIn);
+  if (initialScreen !== "anonymous" && !isLoggedIn) return <PleaseLogInFirst />;
+  return <MobilePresortContent />;
+};
+
 export default MobilePresortPage;
 
+const Container = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  box-sizing: border-box;
+  padding-bottom: 10px;
+  background-color: #f3f4f6;
+`;
 const SortTitleBar = styled.div`
   display: flex;
-  width: 100vw;
-  padding-left: 10px;
-  padding-right: 1.5vw;
-  padding-top: 5px;
-  padding-bottom: 5px;
-  min-height: 30px;
-  background-color: ${(props) => props.background};
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 1.5vw 5px 10px;
+  min-height: 44px;
+  background-color: ${({ $background }) => $background};
   justify-content: space-between;
   align-items: center;
   text-align: center;
   color: white;
   font-weight: bold;
   font-size: 4.5vw;
-  user-select: none;
   margin-bottom: 10px;
 `;
-
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100vw;
-  height: 100vh;
-  user-select: none;
-  background-color: #f3f4f6;
+const HelpButton = styled.button`
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  svg {
+    width: 20px;
+    height: 20px;
+  }
 `;
-
-const ButtonRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 5px;
-  margin-bottom: 20px;
-  width: 85vw;
-  height: 30px;
-  justify-self: center;
-`;
-
-const RowText = styled.div`
-  display: flex;
-  justify-content: left;
-  align-items: flex-end;
-  font-size: 2.5vh;
-  padding-left: 2.5vw;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-`;
-
 const OrientationDiv = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  min-height: 100vh;
+  text-align: center;
 `;
-
 const ButtonRowLabel = styled.div`
   display: flex;
-  justify-self: center;
   justify-content: space-between;
   width: 85vw;
   min-height: 6vh;
-  margin-top: 5px;
   align-items: flex-end;
-  font-size: 2.5vh;
+  margin-top: 5px;
 `;
-
 const AssignDiv = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  font-size: 1.5vh;
   width: 28vw;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: 1.5vh;
 `;
-
 const CountDiv = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: start;
+  width: 28vw;
   text-align: center;
   font-size: 20px;
   font-weight: bold;
-  width: 28vw;
-  height: 7vh;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
+  color: ${({ theme }) => theme.mobileText};
 `;
-
-const HelpContainer = styled.div`
-  display: flex;
-  justify-content: center;
-  margin-right: 5px;
-  margin-left: 5px;
-  align-items: center;
-  padding-bottom: 5px;
-  width: 20px;
-  height: 20px;
-  color: black;
+const RowText = styled.div`
   font-size: 2.5vh;
-  font-weight: bold;
-  user-select: none;
+  color: ${({ theme }) => theme.mobileText};
 `;
-
-const FinishedMessage = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  font-size: 3.5vh;
-  font-weight: bold;
-  min-height: 30vh;
-  margin-top: 30px;
-  width: 80vw;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-  font-size: 22px;
-`;
-
 const BoxSizeMessage = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
   text-align: center;
   font-size: 1.5vh;
   font-weight: bold;
   margin-top: 10px;
   width: 80vw;
-  user-select: none;
 `;
-
-const ModalDiv = styled.div`
-  display: flex;
-  justify-content: center;
-  width: 100%;
+const FinishedMessage = styled.div`
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-weight: bold;
+  min-height: 30vh;
+  width: 80vw;
+  font-size: 22px;
+  color: ${({ theme }) => theme.mobileText};
 `;
-
-const EmojiDiv = styled.div`
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  svg {
-    width: 100%;
-    height: 100%;
+const ErrorMessage = styled.div`
+  width: 85vw;
+  box-sizing: border-box;
+  background: #fff1f2;
+  border: 1px solid #b91c1c;
+  color: #7f1d1d;
+  border-radius: 4px;
+  padding: 10px;
+  margin-bottom: 8px;
+  button {
+    margin: 0 8px;
+    min-height: 44px;
   }
 `;

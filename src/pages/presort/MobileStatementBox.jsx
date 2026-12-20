@@ -1,65 +1,41 @@
+// ** opt 2024-06-19 */
+
 import styled from "styled-components";
-import useStore from "../../globalState/useStore";
-import useSettingsStore from "../../globalState/useSettingsStore";
-import decodeHTML from "../../utilities/decodeHTML";
-import ReactHtmlParser from "html-react-parser";
 import PropTypes from "prop-types";
 
-const getMobilePresortFontSize = (state) => state.mobilePresortFontSize;
-
-const getLangObj = (state) => state.langObj;
-
-const MobileStatementBox = (props) => {
-  const mobilePresortFontSize = useStore(getMobilePresortFontSize);
-  const langObj = useSettingsStore(getLangObj);
-  let defautStatement =
-    ReactHtmlParser(decodeHTML(langObj?.mobilePresortEvaluationsComplete)) || "";
-
-  let statement = props.statement || defautStatement;
-
-  if (statement === null || statement === undefined) {
-    statement = langObj?.mobilePresortEvaluationsComplete;
-  }
-
-  return (
-    <Container
-      data-testid="MobileStatementBoxDiv"
-      color={props.backgroundColor}
-      fontSize={+mobilePresortFontSize}
-    >
-      {statement}
-    </Container>
-  );
-};
-
-export default MobileStatementBox;
+const MobileStatementBox = ({ backgroundColor, fontSize, statement }) => (
+  <Container
+    data-testid="MobileStatementBoxDiv"
+    $backgroundColor={backgroundColor}
+    $fontSize={Number.isFinite(+fontSize) && +fontSize > 0 ? +fontSize : 2.5}
+  >
+    <div>{statement}</div>
+  </Container>
+);
 
 MobileStatementBox.propTypes = {
   backgroundColor: PropTypes.string.isRequired,
   fontSize: PropTypes.number.isRequired,
-  statement: PropTypes.string,
+  statement: PropTypes.node,
 };
+
+export default MobileStatementBox;
 
 const Container = styled.div`
   display: flex;
   align-self: center;
-  justify-self: center;
-  background-color: ${(props) => {
-    return props.color;
-  }};
-  width: 80vw;
-  height: fit-content;
+  box-sizing: border-box;
+  background-color: ${({ $backgroundColor }) => $backgroundColor};
+  width: 85vw;
   min-height: 14vh;
-  font-size: ${(props) => {
-    return `${props.fontSize}vh`;
-  }};
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
+  flex-shrink: 0;
+  font-size: ${({ $fontSize }) => `${$fontSize}vh`};
+  color: ${({ theme }) => theme.mobileText};
   align-items: center;
   justify-content: center;
   border-radius: 3px;
   text-align: center;
-  padding: 15px 10px 15px 10px;
+  overflow-wrap: anywhere;
+  padding: 15px 10px;
   border: 1px solid #36454f;
 `;

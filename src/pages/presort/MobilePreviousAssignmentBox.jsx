@@ -1,58 +1,33 @@
+// ** opt 2024-06-19 */
+
 import styled from "styled-components";
 import useStore from "../../globalState/useStore";
-import { v4 as uuid } from "uuid";
+import useSettingsStore from "../../globalState/useSettingsStore";
 import RedoArrow from "../../assets/redoArrow.svg?react";
+import mobileCardColor from "./mobileCardColor";
 
-const getMobilePresortFontSize = (state) => state.mobilePresortFontSize;
-const getMobilePresortViewSize = (state) => state.mobilePresortViewSize;
-
-const MobilePreviousAssignmentBox = (props) => {
-  let mobilePresortFontSize = useStore(getMobilePresortFontSize);
-  const persistedMobilePresortFontSize = JSON.parse(
-    localStorage.getItem("m_FontSizeObject"),
-  ).presort;
-  const persistedMobilePresortViewSize = JSON.parse(
-    localStorage.getItem("m_ViewSizeObject"),
-  ).presort;
-  const mobilePresortViewSize = useStore(getMobilePresortViewSize);
-
-  let assessedStatements = props.statements.map((item) => {
-    return (
-      <InternalDiv
-        key={uuid()}
-        fontSize={
-          mobilePresortFontSize === +persistedMobilePresortFontSize
-            ? +mobilePresortFontSize
-            : +persistedMobilePresortFontSize
-        }
-        color={item.color}
-      >
-        <div>
-          <ArrowContainer data-id={item.id} data-statement={item.statement} onClick={props.onClick}>
-            <RedoArrow
-              style={{
-                float: "left",
-                height: "14px",
-                width: "14px",
-                pointerEvents: "none",
-              }}
-            />
-          </ArrowContainer>
-          {item.statement}
-        </div>
-      </InternalDiv>
-    );
-  });
-
+const MobilePreviousAssignmentBox = ({ statements, onClick, redoLabel }) => {
+  const fontSize = useStore((state) => state.mobilePresortFontSize);
+  const viewSize = useStore((state) => state.mobilePresortViewSize);
+  const mapObj = useSettingsStore((state) => state.mapObj);
   return (
-    <Container
-      viewSize={
-        mobilePresortViewSize === +persistedMobilePresortViewSize
-          ? mobilePresortViewSize
-          : persistedMobilePresortViewSize
-      }
-    >
-      {assessedStatements}
+    <Container $viewSize={+viewSize > 0 ? +viewSize : 30}>
+      {statements.map((item) => (
+        <InternalDiv
+          key={item.id}
+          $fontSize={+fontSize > 0 ? +fontSize : 2.5}
+          $color={mobileCardColor(item.psValue, mapObj)}
+        >
+          <ArrowContainer
+            type="button"
+            aria-label={redoLabel || "Reassign statement"}
+            onClick={() => onClick(item)}
+          >
+            <RedoArrow aria-hidden="true" />
+          </ArrowContainer>
+          <Statement>{item.statement}</Statement>
+        </InternalDiv>
+      ))}
     </Container>
   );
 };
@@ -61,50 +36,54 @@ export default MobilePreviousAssignmentBox;
 
 const Container = styled.div`
   display: flex;
-  align-self: top;
-  justify-self: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
   margin-top: 10px;
-  flex-direction: row;
-  flex-wrap: wrap;
   background-color: #e5e5e5;
   width: 90vw;
-  height: ${(props) => `${props.viewSize}vh`};
-  font-size: 1.1vh;
-  align-items: center;
+  height: ${({ $viewSize }) => `${$viewSize}vh`};
+  flex-shrink: 0;
   gap: 15px;
-  justify-content: center;
-  border-radius: 3px;
-  text-align: center;
-  overflow-x: none;
+  overflow-x: hidden;
   overflow-y: auto;
-  padding-bottom: 10px;
-  padding-top: 10px;
+  padding: 10px 5px;
   border-radius: 5px;
   border: 1px solid #36454f;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
+  color: ${({ theme }) => theme.mobileText};
 `;
-
 const InternalDiv = styled.div`
   display: flex;
   align-items: center;
-  justify-content: center;
-  background-color: ${(props) => props.color};
-  width: 80vw;
+  flex-shrink: 0;
+  background-color: ${({ $color }) => $color};
+  width: 100%;
+  box-sizing: border-box;
   min-height: 8vh;
-  font-size: ${(props) => {
-    return `${props.fontSize}vh`;
-  }};
+  font-size: ${({ $fontSize }) => `${$fontSize}vh`};
   border-radius: 3px;
   text-align: center;
   outline: 1px solid #36454f;
   padding: 5px;
 `;
-
-const ArrowContainer = styled.div`
-  float: left;
-  width: 14px;
-  height: 14px;
+const Statement = styled.div`
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+`;
+const ArrowContainer = styled.button`
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
   margin-right: 5px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  svg {
+    width: 20px;
+    height: 20px;
+  }
 `;
