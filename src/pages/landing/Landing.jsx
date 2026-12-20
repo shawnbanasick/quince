@@ -7,6 +7,7 @@ import decodeHTML from "../../utilities/decodeHTML";
 import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
 import LandingModal from "../landing/LandingModal";
 import LogInScreen from "./LogInScreen";
+import { setLoginStatus } from "./useLoginForm";
 import MobileLogInScreen from "./MobileLogInScreen";
 import MobilePartIdScreen from "./MobilePartIdScreen";
 import MobileAccessCodeScreen from "./MobileAccessCodeScreen";
@@ -217,7 +218,17 @@ export function prepareNextSurveySession() {
 export function prepareNewParticipantSession() {
   prepareNextSurveySession();
   PARTICIPANT_KEYS.forEach((key) => localStorage.removeItem(key));
-  // The login flow remains responsible for resetting any in-memory credentials.
+  // Clear in-memory login identity and drafts as well as persistent identity.
+  useStore.getState().setPartId("");
+  setLoginStatus(false);
+  useStore.setState({
+    userInputPartId: "",
+    userInputAccessCode: "",
+    displayPartIdWarning: false,
+    displayAccessCodeWarning: false,
+    displayLandingContent: false,
+    displayNextButton: false,
+  });
 }
 
 function getRequiredAnswerKeys(config) {
@@ -465,8 +476,30 @@ function initializeLandingSession(config, map, statements) {
     createPostsortCommentCheckObject(pattern, config),
   );
 
-  // Respect authentication state established by the existing access components.
+  // A fresh survey must validate its own access requirements, even when
+  // chained to a survey where the participant has already logged in.
+  // Restore the participant ID without automatically granting access.
   // LocalStart owns its own navigation behavior for local studies.
+  if (config.setupTarget !== "local") {
+    const savedPartId = localStorage.getItem("partId");
+    if (!resume) {
+      store.setPartId(savedPartId ?? "");
+      setLoginStatus(false);
+      useStore.setState({
+        userInputPartId: savedPartId ?? "",
+        userInputAccessCode: "",
+        displayPartIdWarning: false,
+        displayAccessCodeWarning: false,
+        displayLandingContent: false,
+        displayNextButton: false,
+      });
+    } else if (!store.displayLandingContent && !store.userInputPartId && savedPartId) {
+      // Reload of an existing landing page: show the committed ID, if any.
+      // Never restore an access code or silently bypass access validation.
+      store.setPartId(savedPartId);
+      store.setUserInputPartId(savedPartId);
+    }
+  }
   if (config.setupTarget !== "local") {
     store.setDisplayNextButton(
       !checkForIeBrowser() &&

@@ -1,183 +1,57 @@
-import { useEffect } from "react";
-import styled from "styled-components";
-import LogInSubmitButton from "./LogInSubmitButton";
-import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
-import useSettingsStore from "../../globalState/useSettingsStore";
-import useStore from "../../globalState/useStore";
+// ** opt 2024-06-19 */
 
-const getLangObj = (state) => state.langObj;
-const getDisplayPartIdWarning = (state) => state.displayPartIdWarning;
-const getSetUserInputPartId = (state) => state.setUserInputPartId;
-const getUserInputPartId = (state) => state.userInputPartId;
-const getSetDisplayLandingContent = (state) => state.setDisplayLandingContent;
-const getSetPartId = (state) => state.setPartId;
-const getSetDisplayNextButton = (state) => state.setDisplayNextButton;
-const getSetIsLoggedIn = (state) => state.setIsLoggedIn;
-const getSetDisplayPartIdWarning = (state) => state.setDisplayPartIdWarning;
+import LogInSubmitButton from "./LogInSubmitButton";
+import useLoginForm from "./useLoginForm";
+import {
+  LoginContainer,
+  Header,
+  LoginField,
+  StorageWarning,
+  NativeSubmit,
+  localizedHtml,
+} from "./loginScreenParts";
 
 const MobilePartIdScreen = () => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const displayPartIdWarning = useStore(getDisplayPartIdWarning);
-  const setUserInputPartId = useStore(getSetUserInputPartId);
-  const userInputPartId = useStore(getUserInputPartId);
-  const setDisplayLandingContent = useStore(getSetDisplayLandingContent);
-  const setPartId = useStore(getSetPartId);
-  const setDisplayNextButton = useStore(getSetDisplayNextButton);
-  const setIsLoggedIn = useStore(getSetIsLoggedIn);
-  const setDisplayPartIdWarning = useStore(getSetDisplayPartIdWarning);
-
-  const loginHeaderText =
-    ReactHtmlParser(decodeHTML(langObj.loginHeaderText)) || "";
-  const loginPartIdText =
-    ReactHtmlParser(decodeHTML(langObj.loginPartIdText)) || "";
-  const partIdWarning =
-    ReactHtmlParser(decodeHTML(langObj.partIdWarning)) || "";
-
-  const handleInput = (e) => {
-    setUserInputPartId(e.target.value);
-  };
-
-  useEffect(() => {
-    setDisplayNextButton(false);
-
-    const handleKeyUpStart = (event) => {
-      if (event.key === "Enter") {
-        let userPartIdOK = false;
-
-        // get user input
-        if (userInputPartId.length > 0) {
-          userPartIdOK = true;
-          setDisplayLandingContent(true);
-          setPartId(userInputPartId);
-          localStorage.setItem("partId", userInputPartId);
-          setDisplayNextButton(true);
-          setIsLoggedIn(true);
-        }
-
-        // invalid input ==> display warnings
-        if (userPartIdOK === false) {
-          setDisplayPartIdWarning(true);
-          setTimeout(() => {
-            setDisplayPartIdWarning(false);
-          }, 5000);
-        }
-      }
-    }; // end keyup
-
-    window.addEventListener("keyup", handleKeyUpStart);
-
-    return () => window.removeEventListener("keyup", handleKeyUpStart);
-  }, [
-    setDisplayLandingContent,
-    setPartId,
-    setDisplayNextButton,
-    setIsLoggedIn,
-    userInputPartId,
-    setDisplayPartIdWarning,
-  ]);
-
-  const handleSubmit = (e) => {
-    let userPartIdOK = false;
-
-    // get user input
-    if (userInputPartId.length > 0) {
-      userPartIdOK = true;
-      setDisplayLandingContent(true);
-      setPartId(userInputPartId);
-      localStorage.setItem("partId", userInputPartId);
-      setDisplayNextButton(true);
-      setIsLoggedIn(true);
-    }
-
-    // invalid input ==> display warnings
-    if (userPartIdOK === false) {
-      setDisplayPartIdWarning(true);
-      setTimeout(() => {
-        setDisplayPartIdWarning(false);
-      }, 5000);
-    }
-  };
-
+  const login = useLoginForm({ requirePartId: true });
+  const lang = login.lang;
   return (
-    <Container>
-      <div>
-        <TextSpan2>{loginHeaderText}</TextSpan2>
-        <StyledHr />
-      </div>
-      <div>
-        <TextSpan1>{loginPartIdText}</TextSpan1>
-        <StyledInputDiv>
-          <StyledInput
-            onChange={handleInput}
-            type="text"
-            autoFocus
-            autoCapitalize="none"
-          />
-          {displayPartIdWarning && <WarningText>{partIdWarning}</WarningText>}
-        </StyledInputDiv>
-      </div>
-
-      <LogInSubmitButton
-        onClick={handleSubmit}
-        size={"1.0em"}
-        width={"100px"}
-        height={"30px"}
-      />
-    </Container>
+    <>
+      <LoginContainer
+        $mobile
+        onSubmit={login.submit}
+        noValidate
+        autoComplete="off"
+      >
+        <Header $mobile>
+          <h2>{localizedHtml(lang?.loginHeaderText, "Login")}</h2>
+          <hr />
+        </Header>
+        <NativeSubmit />
+        <LoginField
+          id="MobilePartIdScreen-partId"
+          label={localizedHtml(lang?.loginPartIdText, "Participant ID")}
+          warning={localizedHtml(
+            lang?.partIdWarning,
+            "Please enter a participant ID.",
+          )}
+          error={login.partIdError}
+          value={login.partIdInput}
+          onChange={login.changePartId}
+          mobile={true}
+          autoFocus={false}
+          last={true}
+        />
+        {login.storageError && <StorageWarning lang={lang} mobile={true} />}
+        <LogInSubmitButton
+          onClick={login.submit}
+          type="submit"
+          size="1.0em"
+          width="100px"
+          height="30px"
+        />
+      </LoginContainer>
+    </>
   );
 };
 
 export default MobilePartIdScreen;
-
-const Container = styled.div`
-  display: grid;
-  grid-template-rows: 1fr 1fr 1fr;
-  margin-top: 50px;
-  width: 90vw;
-  padding: 1.5vw;
-  min-height: 300px;
-  margin-bottom: 100px;
-  border: 2px solid black;
-  justify-self: center;
-  background-color: whitesmoke;
-  border-radius: 5px;
-`;
-
-const StyledHr = styled.hr`
-  margin-top: 5px;
-  margin-bottom: 30px;
-`;
-
-const StyledInput = styled.input`
-  margin-top: 5px;
-  width: 85vw;
-  height: 30px;
-  font-size: 1.4em;
-  padding-left: 5px;
-`;
-
-const StyledInputDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-`;
-
-const WarningText = styled.div`
-  color: red;
-  font-weight: bold;
-  font-size: 1.4em;
-  margin-left: 10px;
-`;
-
-const TextSpan1 = styled.span`
-  font-size: 0.9em;
-  font-weight: bold;
-`;
-
-const TextSpan2 = styled.span`
-  font-size: 1.5em;
-  font-weight: bold;
-`;
