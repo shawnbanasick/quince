@@ -1,9 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { getInvalidPostsortKeys } from "../../utilities/getInvalidPostsortKeys";
 import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
-import sanitizeString from "../../utilities/sanitizeString";
+import {
+  getCardComment,
+  getCommentKey,
+} from "../../utilities/postsortCommentStorage";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 import { Modal } from "react-responsive-modal";
@@ -15,361 +18,245 @@ import getColumnDisplayInfo from "../../utilities/getColumnDisplayInfo";
 
 /* eslint react/prop-types: 0 */
 
-// format example ===> {high: ["column4"], middle: ["column0"], low: ["columnN4"]}
+const isEnabled = (value) => value === true || value === "true";
+const isLabelEnabled = (value) =>
+  value != null && value !== false && value !== "false";
 
-const getPostsortCommentCheckObj = (state) => state.postsortCommentCheckObj;
-const getSetPostsortCommentCheckObj = (state) =>
-  state.setPostsortCommentCheckObj;
 const getConfigObj = (state) => state.configObj;
+const getMapObject = (state) => state.mapObj;
 const getShowPostsortCommentHighlighting = (state) =>
   state.showPostsortCommentHighlighting;
-const getPostsortDualImageArray = (state) => state.postsortDualImageArray;
-const getSetPostsortDualImageArray = (state) => state.setPostsortDualImageArray;
-const getMapObject = (state) => state.mapObj;
+const Emoji = ({ selector }) => {
+  switch (selector?.[0]) {
+    case "emoji5Array":
+      return <Emoji5 aria-hidden="true" />;
+    case "emoji4Array":
+      return <Emoji3 aria-hidden="true" />;
+    case "emoji3Array":
+      return <Emoji2 aria-hidden="true" />;
+    case "emoji2Array":
+      return <Emoji1 aria-hidden="true" />;
+    default:
+      return null;
+  }
+};
 
-const HighCards2Display = (props) => {
-  // HELPER FUNCTION
-  const asyncLocalStorage = {
-    async setItem(key, value) {
-      await null;
-      return localStorage.setItem(key, value);
-    },
-  };
-
-  // LOCAL STATE
-  const [openImageModal, setOpenImageModal] = useState(false);
-  const [imageSource, setImageSource] = useState("");
-  const [openDualImageModal, setOpenDualImageModal] = useState(false);
-
-  // PERSISTED STATE
-  const columnStatements = JSON.parse(localStorage.getItem("sortColumns"));
-
-  // GLOBAL STATE
-  const postsortCommentCheckObj = useStore(getPostsortCommentCheckObj);
-  const setPostsortCommentCheckObj = useStore(getSetPostsortCommentCheckObj);
+const HighCards2Display = ({
+  agreeObj,
+  cardFontSize,
+  height,
+  highCards2 = [],
+  commentsByCardId,
+  activeComments,
+  onCommentChange,
+}) => {
+  const [imageSource, setImageSource] = useState(null);
+  const [comparisonImages, setComparisonImages] = useState([]);
   const configObj = useSettingsStore(getConfigObj);
+  const mapObj = useSettingsStore(getMapObject);
   const showPostsortCommentHighlighting = useStore(
     getShowPostsortCommentHighlighting,
   );
-  const postsortDualImageArray = useStore(getPostsortDualImageArray);
-  const setPostsortDualImageArray = useStore(getSetPostsortDualImageArray);
-  const mapObj = useSettingsStore(getMapObject);
-  const { height, width, agreeObj, cardFontSize } = props;
-  const highCards2 = columnStatements.vCols[agreeObj.columnDisplay2];
-  let { placeholder, placedOn } = agreeObj;
-  let columnDisplay = agreeObj.columnDisplay2;
-
-  const [invalidKeysForThisColumn, setInvalidKeysForThisColumn] = useState(
-    () => new Set(),
-  );
-
-  // IMAGES RELATED
-  let useImages = configObj.useImages;
-  if (useImages === "false") useImages = false;
-  if (useImages === "true") useImages = true;
-
-  let minWordCountValue = configObj.minWordCountValuePostsort || 0;
-  let minWordCountRequired = configObj.requireMinCommentLength || false;
-
-  const highCardsLength = highCards2?.length ?? 0;
-
-  useEffect(() => {
-    if (!showPostsortCommentHighlighting) return;
-
-    const allCommentsObj =
-      JSON.parse(localStorage.getItem("allCommentsObj")) || {};
-    const keys = Array.from(
-      { length: highCardsLength },
-      (_, i) => `textArea-${columnDisplay}_${i + 1}`,
-    );
-
-    setInvalidKeysForThisColumn(
-      new Set(
-        getInvalidPostsortKeys(keys, allCommentsObj, {
-          minWordCountRequired,
-          minWordCountValue,
-        }),
-      ),
-    );
-  }, [
-    showPostsortCommentHighlighting,
-    highCardsLength,
-    columnDisplay,
-    minWordCountRequired,
-    minWordCountValue,
-  ]);
-
-  useEffect(() => {
-    if (!props.highCards2) return;
-    const noResponseCheckArrayHC2 = props.highCards2.map(
-      (item, index) => `${columnDisplay}_${index}: ${item.id}`,
-    );
-    localStorage.setItem(
-      "noResponseCheckArrayHC2",
-      JSON.stringify(noResponseCheckArrayHC2),
-    );
-  }, [props.highCards2, columnDisplay]);
-
-  const { columnLabel, columnNum, backgroundColor } = getColumnDisplayInfo(
-    mapObj,
-    agreeObj.columnDisplay2,
+  const {
+    columnDisplay2: columnDisplay,
+    placeholder,
     placedOn,
-  );
+  } = agreeObj ?? {};
 
-  const getEmoji = (selector) => {
-    if (selector[0] === "emoji5Array") {
-      return <Emoji5 key="emoji5" />;
+  const useImages = isEnabled(configObj?.useImages);
+  const commentsRequired = isEnabled(configObj?.postsortCommentsRequired);
+  const minWordCountRequired = isEnabled(configObj?.requireMinCommentLength);
+  const configuredWordCount = Number(configObj?.minWordCountValuePostsort);
+  const minWordCountValue = Number.isFinite(configuredWordCount)
+    ? Math.max(0, configuredWordCount)
+    : 0;
+
+  // Derive highlighting from the latest persisted comments and settings.
+  // No separate effect or mutable per-card highlighting variable is needed.
+  const shouldValidate =
+    commentsRequired && isEnabled(showPostsortCommentHighlighting);
+
+  const invalidKeys = shouldValidate
+    ? new Set(
+        getInvalidPostsortKeys(
+          highCards2.map((_, index) => getCommentKey(columnDisplay, index)),
+          activeComments,
+          { minWordCountRequired, minWordCountValue },
+        ),
+      )
+    : new Set();
+
+  const handleOpenImageModal = (event, src) => {
+    if (!src) return;
+
+    if (!event.shiftKey) {
+      setImageSource(src);
+      return;
     }
-    if (selector[0] === "emoji4Array") {
-      return <Emoji3 key="emoji3" />;
-    }
-    if (selector[0] === "emoji3Array") {
-      return <Emoji2 key="emoji2" />;
-    }
-    if (selector[0] === "emoji2Array") {
-      return <Emoji1 key="emoji1" />;
+
+    // Read at event time so selections from different columns are included.
+    const { postsortDualImageArray, setPostsortDualImageArray } =
+      useStore.getState();
+
+    const pendingImages = Array.isArray(postsortDualImageArray)
+      ? postsortDualImageArray.filter(Boolean)
+      : [];
+
+    const nextImages = [...pendingImages.slice(-1), src];
+    setPostsortDualImageArray(nextImages);
+
+    if (nextImages.length === 2) {
+      setComparisonImages(nextImages);
     }
   };
 
-  let highlighting = true;
-  let shouldDisplayNums;
-  let displayNumbers = mapObj["useColLabelNumsPostsort"][0];
+  const handleCloseComparison = () => {
+    setComparisonImages([]);
+    useStore.getState().setPostsortDualImageArray([]);
+  };
 
-  if (displayNumbers !== undefined && displayNumbers !== null) {
-    if (displayNumbers === false || displayNumbers === "false") {
-      shouldDisplayNums = false;
-    } else {
-      shouldDisplayNums = true;
-    }
+  if (!agreeObj || !mapObj || !configObj || !Array.isArray(highCards2)) {
+    return null;
   }
 
-  let shouldDisplayText;
-  let displayText = mapObj["useColLabelTextPostsort"][0];
+  const { columnLabel, columnNum, backgroundColor } = getColumnDisplayInfo(
+    mapObj,
+    columnDisplay,
+    placedOn,
+  );
 
-  if (displayText !== undefined && displayText !== null) {
-    if (displayText === false || displayText === "false") {
-      shouldDisplayText = false;
-    } else {
-      shouldDisplayText = true;
-    }
-  }
+  const showNumbers = isLabelEnabled(mapObj.useColLabelNumsPostsort?.[0]);
+  const showText = isLabelEnabled(mapObj.useColLabelTextPostsort?.[0]);
+  const showEmojis = isLabelEnabled(mapObj.useColLabelEmojiPostsort?.[0]);
 
-  let shouldDisplayEmojis;
-  let displayEmoji = mapObj["useColLabelEmojiPostsort"][0];
-  if (displayEmoji !== undefined && displayEmoji !== null) {
-    if (displayEmoji === false || displayEmoji === "false") {
-      shouldDisplayEmojis = false;
-    } else {
-      shouldDisplayEmojis = true;
-    }
-  }
-
-  let agreeTextElement = (
+  const columnHeader = (
     <RowDiv>
-      {shouldDisplayEmojis && (
-        <EmojiDiv>{getEmoji(mapObj["emojiArrayType"])}</EmojiDiv>
+      {showEmojis && (
+        <EmojiDiv>
+          <Emoji selector={mapObj.emojiArrayType} />
+        </EmojiDiv>
       )}
-      {/* {agreeText} */}
-      {shouldDisplayText && <HeaderText>{columnLabel}</HeaderText>}
-      {shouldDisplayNums && <HeaderNumber>{columnNum}</HeaderNumber>}
-      {shouldDisplayEmojis && (
-        <EmojiDiv>{getEmoji(mapObj["emojiArrayType"])}</EmojiDiv>
+      {showText && <HeaderText>{columnLabel}</HeaderText>}
+      {showNumbers && <HeaderNumber>{columnNum}</HeaderNumber>}
+      {showEmojis && (
+        <EmojiDiv>
+          <Emoji selector={mapObj.emojiArrayType} />
+        </EmojiDiv>
       )}
     </RowDiv>
   );
 
-  // enlarge images on double click
-  const handleOpenImageModal = (e) => {
-    if (e.detail === 2) {
-      if (e.shiftKey) {
-        postsortDualImageArray.push(e.target.src);
-        setPostsortDualImageArray(postsortDualImageArray);
-        if (postsortDualImageArray.length === 2) {
-          setOpenDualImageModal(true);
-        }
-      } else {
-        setImageSource(e.target.src);
-        setOpenImageModal(true);
-      }
-    }
-  };
+  return (
+    <>
+      {/* Only one instance of each modal per HighCards2Display component. */}
+      <Modal
+        open={Boolean(imageSource)}
+        center
+        onClose={() => setImageSource(null)}
+        classNames={{
+          modal: configObj.imageFormat ?? "",
+          overlay: "dualImageOverlay",
+        }}
+      >
+        <img
+          src={imageSource ?? undefined}
+          style={{ width: "100%", height: "auto" }}
+          alt="Enlarged card"
+        />
+      </Modal>
 
-  // on leaving card comment section,
-  const onChange = (event, itemId) => {
-    const results = JSON.parse(localStorage.getItem("resultsPostsort")) || {};
-    let allCommentsObj =
-      JSON.parse(localStorage.getItem("allCommentsObj")) || {};
+      <Modal
+        open={comparisonImages.length === 2}
+        center
+        onClose={handleCloseComparison}
+        classNames={{ overlay: "dualImageOverlay", modal: "dualImageModal" }}
+      >
+        {comparisonImages.map((src, index) => (
+          <img
+            key={index}
+            src={src}
+            style={{
+              width: "49.5%",
+              height: "auto",
+              marginLeft: index === 1 ? "1%" : 0,
+            }}
+            alt={`Comparison image ${index + 1}`}
+          />
+        ))}
+      </Modal>
 
-    // set comment check object for Results formatting on Submit page
-    let commentLength = event.target.value.length;
-    if (commentLength > 0) {
-      postsortCommentCheckObj[`hc2-${itemId}`] = true;
-      setPostsortCommentCheckObj(postsortCommentCheckObj);
-    } else {
-      postsortCommentCheckObj[`hc2-${itemId}`] = false;
-      setPostsortCommentCheckObj(postsortCommentCheckObj);
-    }
-    const cards = columnStatements?.vCols[agreeObj.columnDisplay2];
-    const targetCard = event.target.id;
-    const userEnteredText = event.target.value;
-    const identifier = `${columnDisplay}_${+itemId}`;
+      {highCards2.map((item, index) => {
+        const commentKey = getCommentKey(columnDisplay, index);
+        const imageSrc = item.element?.props?.src;
+        const imageAlt = item.element?.props?.alt ?? "";
+        const cardComment = getCardComment(commentsByCardId, item.id);
 
-    // to update RESULTS storage for just the card that changed
-    // results format  ===> { column3_1: "(image3) yes I think so" }
-    cards.map((el) => {
-      if (el.id === targetCard) {
-        const comment3 = userEnteredText;
-        // remove new line and commas to make csv export easier
-        const comment2 = comment3.replace(/\n/g, " ");
-        const comment = comment2.replace(/,/g, " ").trim();
-        // assign to main data object for confirmation / debugging
-        let cleanedComment = sanitizeString(comment);
-        el.comment = cleanedComment;
-        // input word count default value to 0
-        // if there is comment text
-        if (cleanedComment.length > 0) {
-          // setup persistence for comments
-          results[identifier] = `(${el.id}): ${cleanedComment}`;
-          allCommentsObj[identifier] = `(${el.id}): ${cleanedComment}`;
-          allCommentsObj[`textArea-${columnDisplay}_${itemId + 1}`] =
-            `${cleanedComment}`;
-        } else {
-          // no response = prevent navigation
-          el.comment = "";
-          results[identifier] = `(${el.id}): no response`;
-          allCommentsObj[identifier] = `(${el.id}): no response`;
-          allCommentsObj[`textArea-${columnDisplay}_${itemId + 1}`] = "";
-        }
-      }
-      return el;
-    });
-    const key = `textArea-${columnDisplay}_${itemId + 1}`;
-    const isInvalid =
-      getInvalidPostsortKeys([key], allCommentsObj, {
-        minWordCountRequired,
-        minWordCountValue,
-      }).length > 0;
+        const isInvalid = invalidKeys.has(commentKey);
 
-    setInvalidKeysForThisColumn((prev) => {
-      const next = new Set(prev);
-      if (isInvalid) {
-        next.add(key);
-      } else {
-        next.delete(key);
-      }
-      return next;
-    });
-    // send to storage in case of accidental page reload on mobile
-    asyncLocalStorage.setItem("allCommentsObj", JSON.stringify(allCommentsObj));
-    asyncLocalStorage.setItem("resultsPostsort", JSON.stringify(results));
-  }; // end onBlur
-
-  if (!highCards2) return null;
-
-  // render elements
-  return highCards2.map((item, index) => {
-    let content = ReactHtmlParser(`<div>${decodeHTML(item.statement)}</div>`);
-    let allCommentsObj =
-      JSON.parse(localStorage.getItem("allCommentsObj")) || {};
-    let cardComment =
-      allCommentsObj[`textArea-${columnDisplay}_${+index + 1}`] || "";
-
-    if (configObj.useImages === true) {
-      content = ReactHtmlParser(
-        `<img src="${item.element.props.src}" style="pointer-events: all" alt=${item.element.props.alt} />`,
-      );
-    }
-
-    if (
-      configObj.postsortCommentsRequired === "true" ||
-      configObj.postsortCommentsRequired === true
-    ) {
-      if (showPostsortCommentHighlighting === true) {
-        highlighting = !invalidKeysForThisColumn.has(
-          `textArea-${columnDisplay}_${index + 1}`,
+        // Do not interpolate image URLs or alt text into raw HTML.
+        // Statement HTML retains the project's existing decoding behavior.
+        const content = useImages ? (
+          <img src={imageSrc} alt={imageAlt} style={{ pointerEvents: "all" }} />
+        ) : (
+          ReactHtmlParser(`<div>${decodeHTML(item.statement ?? "")}</div>`)
         );
-      }
-    }
 
-    return (
-      <Container key={item.statement}>
-        <Modal
-          open={openImageModal}
-          center
-          onClose={() => setOpenImageModal(false)}
-          classNames={{
-            modal: `${configObj.imageFormat}`,
-            overlay: "dualImageOverlay",
-          }}
-        >
-          <img src={imageSource} width="100%" height="auto" alt="modalImage" />
-        </Modal>
-        <Modal
-          open={openDualImageModal}
-          center
-          onClose={() => {
-            setOpenDualImageModal(false);
-            setPostsortDualImageArray([]);
-          }}
-          classNames={{ overlay: "dualImageOverlay", modal: "dualImageModal" }}
-        >
-          <img
-            src={postsortDualImageArray[0]}
-            width="49.5%"
-            height="auto"
-            alt="modalImage"
-          />
-          <img
-            src={postsortDualImageArray[1]}
-            width="49.5%"
-            height="auto"
-            style={{ marginLeft: "1%" }}
-            alt="modalImage2"
-          />
-        </Modal>
-        <CardTag cardFontSize={cardFontSize} backgroundColor={backgroundColor}>
-          {agreeTextElement}
-        </CardTag>
-        <CardAndTextHolder>
-          {useImages ? (
-            <Card
-              cardFontSize={cardFontSize}
-              width={width}
-              height={height}
-              cardColor={item.cardColor}
-              onClick={(e) => handleOpenImageModal(e, item.element.props.src)}
+        const imageInteractions =
+          useImages && imageSrc
+            ? {
+                role: "button",
+                tabIndex: 0,
+                "aria-label": `Enlarge image ${imageAlt || item.id} (double-click or Enter; hold Shift to compare)`,
+                onDoubleClick: (event) => handleOpenImageModal(event, imageSrc),
+                onKeyDown: (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    if (!event.repeat) handleOpenImageModal(event, imageSrc);
+                  }
+                },
+              }
+            : {};
+
+        return (
+          <Container key={`${columnDisplay}-${item.id}`}>
+            <CardTag
+              $cardFontSize={cardFontSize}
+              $backgroundColor={backgroundColor}
             >
-              {content}
-            </Card>
-          ) : (
-            <Card
-              cardFontSize={cardFontSize}
-              width={width}
-              height={height}
-              cardColor={item.cardColor}
-            >
-              {content}
-            </Card>
-          )}
-          <TagContainerDiv>
-            <CommentArea
-              bgColor={highlighting}
-              border={highlighting}
-              data-gramm_editor="false"
-              height={height}
-              cardFontSize={cardFontSize}
-              id={item.id}
-              placeholder={placeholder}
-              defaultValue={cardComment}
-              onChange={(e) => {
-                onChange(e, index);
-              }}
-            />
-          </TagContainerDiv>
-        </CardAndTextHolder>
-      </Container>
-    );
-  });
+              {columnHeader}
+            </CardTag>
+
+            <CardAndTextHolder>
+              <Card
+                $cardFontSize={cardFontSize}
+                $height={height}
+                {...imageInteractions}
+              >
+                {content}
+              </Card>
+
+              <TagContainerDiv>
+                <CommentArea
+                  $highlight={isInvalid}
+                  $height={height}
+                  $cardFontSize={cardFontSize}
+                  data-gramm_editor="false"
+                  id={item.id}
+                  aria-label={`Comment for card ${item.id}`}
+                  aria-invalid={isInvalid}
+                  placeholder={placeholder}
+                  value={cardComment}
+                  onChange={(event) =>
+                    onCommentChange(item.id, event.target.value)
+                  }
+                />
+              </TagContainerDiv>
+            </CardAndTextHolder>
+          </Container>
+        );
+      })}
+    </>
+  );
 };
 
 export default HighCards2Display;
@@ -386,11 +273,11 @@ const CardTag = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  background: ${(props) => `${props.backgroundColor}`};
-  color: black;
   text-align: center;
-  font-size: ${(props) => `${props.cardFontSize}px`};
+  width: 100%;
+  background: ${(props) => `${props.$backgroundColor}`};
+  font-size: ${(props) => `${props.$cardFontSize}px`};
+  color: black;
   height: 1.5em;
 `;
 
@@ -405,13 +292,19 @@ const CommentArea = styled.textarea`
   padding: 10px;
   margin-top: 2px;
   background-color: ${(props) =>
-    props.bgColor ? "whitesmoke" : "rgba(253, 224, 71, .5)"};
-  height: ${(props) => `${props.height}px;`};
-  font-size: ${(props) => `${props.cardFontSize}px`};
+    props.$highlight ? "rgba(253, 224, 71, .5)" : "whitesmoke"};
+  height: ${(props) => `${props.$height}px`};
+  font-size: ${(props) => `${props.$cardFontSize}px`};
+  box-sizing: border-box;
   width: calc(100% - 6px);
   border: 2px solid darkgray;
   border-radius: 3px;
-  outline: ${(props) => (props.border ? "none" : "dashed 3px black")};
+  outline: ${(props) => (props.$highlight ? "dashed 3px black" : "none")};
+
+  &:focus-visible {
+    outline: 3px solid #245ca6;
+    outline-offset: 2px;
+  }
 `;
 
 const TagContainerDiv = styled.div`
@@ -420,21 +313,28 @@ const TagContainerDiv = styled.div`
 `;
 
 const Card = styled.div`
-  user-select: "none";
   padding: 0 2px 0 2px;
   margin: 5px 5px 5px 5px;
   line-height: 1em;
-  height: ${(props) => `${props.height}px;`};
+  height: ${(props) => `${props.$height}px`};
   width: 35vw;
-  // max-width: ${(props) => `${props.width}px;`};
   border-radius: 5px;
-  font-size: ${(props) => `${props.cardFontSize}px`};
+  font-size: ${(props) => `${props.$cardFontSize}px`};
   display: flex;
   align-items: center;
   user-select: none;
   justify-content: center;
   border: 2px solid black;
   background-color: #f6f6f6;
+
+  &[role="button"] {
+    cursor: zoom-in;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #245ca6;
+    outline-offset: 2px;
+  }
   text-align: center;
 
   img {
@@ -468,10 +368,9 @@ const HeaderText = styled.div`
   padding-top: 3px;
   justify-content: center;
   flex-wrap: wrap;
+  text-align: center;
   font-weight: bold;
-  text-align: center;
   font-size: clamp(1rem, 1vw, 1.5rem);
-  text-align: center;
   line-height: 0.8rem;
 `;
 

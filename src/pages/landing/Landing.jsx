@@ -21,6 +21,7 @@ import createRightLeftArrays from "../thinning/createRightLeftArrays";
 import createColumnData from "../thinning/createColumnData";
 import detectMobileBrowser from "../../utilities/detectMobileBrowser";
 import useScreenOrientation from "../../utilities/useScreenOrientation";
+import { resetPostsortComments } from "../../utilities/postsortCommentStorage";
 import shuffle from "lodash/shuffle";
 import { v4 as uuid } from "uuid";
 
@@ -220,7 +221,9 @@ const LandingPage = () => {
       survey: 72,
     }),
   );
-  localStorage.setItem("allCommentsObj", JSON.stringify({}));
+  // Keep the card-ID archive and the legacy results in the same participant
+  // reset lifecycle. Navigating back to Sort does not execute this reset.
+  resetPostsortComments();
 
   localStorage.setItem(
     "m_ThinDisplayStatements",

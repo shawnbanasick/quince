@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import LowCards from "./LowCards";
 import LowCards2 from "./LowCards2";
 import HighCards from "./HighCards";
@@ -13,6 +13,14 @@ import useStore from "../../globalState/useStore";
 import PromptUnload from "../../utilities/PromptUnload";
 import PostsortPreventNavModal from "./PostsortPreventNavModal";
 import getPostsortRequiredColumns from "../../utilities/getPostsortRequiredColumns";
+import {
+  buildPostsortProjection,
+  loadPostsortArchive,
+  persistPostsortSnapshot,
+  readStorageObject,
+  updateCompletionChecks,
+  withCardComment,
+} from "../../utilities/postsortCommentStorage";
 
 /* eslint react/prop-types: 0 */
 
@@ -25,8 +33,37 @@ const getCardFontSizePostsort = (state) => state.cardFontSizePostsort;
 const getSetCurrentPage = (state) => state.setCurrentPage;
 const getSetDisplayNextButton = (state) => state.setDisplayNextButton;
 
+const commitSnapshot = (nextArchive, nextProjection) => {
+  persistPostsortSnapshot(nextArchive, nextProjection);
+  const { postsortCommentCheckObj, setPostsortCommentCheckObj } =
+    useStore.getState();
+  const nextChecks = updateCompletionChecks(
+    postsortCommentCheckObj,
+    nextProjection.checks,
+  );
+  if (
+    JSON.stringify(postsortCommentCheckObj ?? {}) !== JSON.stringify(nextChecks)
+  ) {
+    setPostsortCommentCheckObj(nextChecks);
+  }
+};
+
 const PostSort = () => {
-  const ElementRef = useRef(null);
+  const [initialArchive] = useState(() => {
+    try {
+      return { archive: loadPostsortArchive(), error: "" };
+    } catch (error) {
+      console.error("Unable to load postsort comments.", error);
+      return {
+        archive: null,
+        error:
+          "Saved comments could not be loaded. Please do not continue until this is resolved.",
+      };
+    }
+  });
+  const [archive, setArchive] = useState(initialArchive.archive);
+  const archiveRef = useRef(initialArchive.archive);
+  const [saveError, setSaveError] = useState(initialArchive.error);
 
   // GLOBAL STATE
   const langObj = useSettingsStore(getLangObj);
@@ -39,7 +76,19 @@ const PostSort = () => {
   const setDisplayNextButton = useStore(getSetDisplayNextButton);
 
   // PERSISTENT STATE
-  const columnStatements = JSON.parse(localStorage.getItem("columnStatements"));
+  // The previous card components rendered sortColumns. Make that the
+  // authoritative source for both the parent and its four card groups.
+  let columnStatements;
+  let sortDataError = "";
+  try {
+    columnStatements =
+      localStorage.getItem("sortColumns") !== null
+        ? readStorageObject("sortColumns")
+        : readStorageObject("columnStatements");
+  } catch (error) {
+    console.error("Unable to load the current sort.", error);
+    sortDataError = "The current sort could not be loaded.";
+  }
   let cardFontSizePersist = +JSON.parse(
     localStorage.getItem("fontSizePostsort"),
   );
@@ -55,17 +104,9 @@ const PostSort = () => {
     cardHeightPostsort = cardHeightPersist;
   }
 
-  // set next button display
-  setDisplayNextButton(true);
-
   const headerBarColor = configObj.headerBarColor;
   const postsortInstructions =
     ReactHtmlParser(decodeHTML(langObj.postsortInstructions)) || "";
-
-  useEffect(() => {
-    const Elementcount = ElementRef.current.childNodes.length;
-    localStorage.setItem("postsortCommentCardCount", Elementcount - 1);
-  });
 
   const startTimeRef = useRef(null);
   useEffect(() => {
@@ -96,10 +137,14 @@ const PostSort = () => {
 
   const postsortAgreeColDisp1 = agreeColDisp1;
   const postsortAgreeColDisp2 = agreeColDisp2;
-  const showSecondPosColumn = configObj.showSecondPosColumn;
+  const showSecondPosColumn =
+    configObj.showSecondPosColumn === true ||
+    configObj.showSecondPosColumn === "true";
   const postsortDisagreeColDisp1 = disagreeColDisp1;
   const postsortDisagreeColDisp2 = disagreeColDisp2;
-  const showSecondNegColumn = configObj.showSecondNegColumn;
+  const showSecondNegColumn =
+    configObj.showSecondNegColumn === true ||
+    configObj.showSecondNegColumn === "true";
 
   const agreeObj = {};
   agreeObj.agreeText = agree;
@@ -117,10 +162,118 @@ const PostSort = () => {
   disagreeObj.placeholder = placeholder;
   disagreeObj.placedOn = placedOn;
 
-  const highCards = columnStatements?.vCols[agreeObj.columnDisplay];
-  const highCards2 = columnStatements?.vCols[agreeObj.columnDisplay2];
-  const lowCards = columnStatements?.vCols[disagreeObj.columnDisplay];
-  const lowCards2 = columnStatements?.vCols[disagreeObj.columnDisplay2];
+  const highCards = columnStatements?.vCols?.[agreeObj.columnDisplay];
+  const highCards2 = columnStatements?.vCols?.[agreeObj.columnDisplay2];
+  const lowCards = columnStatements?.vCols?.[disagreeObj.columnDisplay];
+  const lowCards2 = columnStatements?.vCols?.[disagreeObj.columnDisplay2];
+
+  const cardGroups = [
+    { prefix: "hc", column: String(agreeObj.columnDisplay), cards: highCards },
+    ...(showSecondPosColumn
+      ? [
+          {
+            prefix: "hc2",
+            column: String(agreeObj.columnDisplay2),
+            cards: highCards2,
+          },
+        ]
+      : []),
+    ...(showSecondNegColumn
+      ? [
+          {
+            prefix: "lc2",
+            column: String(disagreeObj.columnDisplay2),
+            cards: lowCards2,
+          },
+        ]
+      : []),
+    {
+      prefix: "lc",
+      column: String(disagreeObj.columnDisplay),
+      cards: lowCards,
+    },
+  ];
+
+  // Compare layouts by identity and order, not array references from JSON.parse.
+  const validLayout =
+    !sortDataError &&
+    cardGroups.every(
+      ({ cards }) =>
+        Array.isArray(cards) && cards.every((card) => card?.id != null),
+    );
+  const layoutJSON = validLayout
+    ? JSON.stringify(
+        cardGroups.map(({ prefix, column, cards }) => ({
+          prefix,
+          column,
+          cardIds: cards.map((card) => String(card.id)),
+        })),
+      )
+    : null;
+  const layout = useMemo(
+    () => (layoutJSON === null ? null : JSON.parse(layoutJSON)),
+    [layoutJSON],
+  );
+  const commentsByCardId = archive?.byCardId ?? {};
+  const projection = useMemo(
+    () =>
+      layout && archive
+        ? buildPostsortProjection(layout, archive.byCardId)
+        : null,
+    [layout, archive],
+  );
+
+  // Sync before the next paint whenever the participant returns with
+  // different cards, restores a previous layout, or changes a comment.
+  useLayoutEffect(() => {
+    if (!archive || !projection) {
+      setDisplayNextButton(false);
+      return;
+    }
+    try {
+      commitSnapshot(archive, projection);
+      setSaveError("");
+      setDisplayNextButton(true);
+    } catch (error) {
+      console.error("Unable to synchronize postsort comments.", error);
+      setSaveError(
+        "Your comments could not be saved. Please try again before continuing.",
+      );
+      setDisplayNextButton(false);
+    }
+  }, [archive, projection, setDisplayNextButton]);
+
+  const handleCommentChange = (cardId, value) => {
+    if (!archiveRef.current || !layout) return;
+    const nextArchive = withCardComment(archiveRef.current, cardId, value);
+
+    // Keep the original input, including spaces and punctuation, in the
+    // archive. Only the existing results format uses sanitized text.
+    archiveRef.current = nextArchive;
+    setArchive(nextArchive);
+
+    try {
+      commitSnapshot(
+        nextArchive,
+        buildPostsortProjection(layout, nextArchive.byCardId),
+      );
+      setSaveError("");
+      setDisplayNextButton(true);
+    } catch (error) {
+      console.error("Unable to save postsort comment.", error);
+      setSaveError(
+        "Your comments could not be saved. Please try again before continuing.",
+      );
+      setDisplayNextButton(false);
+    }
+  };
+
+  const visibleError =
+    saveError ||
+    sortDataError ||
+    (!validLayout
+      ? "The current post-sort card groups could not be loaded."
+      : "");
 
   return (
     <div>
@@ -128,40 +281,57 @@ const PostSort = () => {
       <PostsortHelpModal />
       <PostsortPreventNavModal />
       <SortTitleBar background={headerBarColor}>{titleText}</SortTitleBar>
-      <CardsContainer ref={ElementRef}>
+      <CardsContainer>
         <PostsortInstructions>{postsortInstructions}</PostsortInstructions>
-        <HighCards
-          agreeObj={agreeObj}
-          height={cardHeightPostsort}
-          cardFontSize={cardFontSizePostsort}
-          width={columnWidth}
-          highCards={highCards}
-        />
-        {agreeObj.displaySecondColumn && (
-          <HighCards2
-            agreeObj={agreeObj}
-            height={cardHeightPostsort}
-            cardFontSize={cardFontSizePostsort}
-            width={columnWidth}
-            highCards2={highCards2}
-          />
+        {visibleError && <p role="alert">{visibleError}</p>}
+        {archive && projection && (
+          <>
+            <HighCards
+              agreeObj={agreeObj}
+              height={cardHeightPostsort}
+              cardFontSize={cardFontSizePostsort}
+              width={columnWidth}
+              highCards={highCards}
+              commentsByCardId={commentsByCardId}
+              activeComments={projection.comments}
+              onCommentChange={handleCommentChange}
+            />
+            {agreeObj.displaySecondColumn && (
+              <HighCards2
+                agreeObj={agreeObj}
+                height={cardHeightPostsort}
+                cardFontSize={cardFontSizePostsort}
+                width={columnWidth}
+                highCards2={highCards2}
+                commentsByCardId={commentsByCardId}
+                activeComments={projection.comments}
+                onCommentChange={handleCommentChange}
+              />
+            )}
+            {disagreeObj.displaySecondColumn && (
+              <LowCards2
+                disagreeObj={disagreeObj}
+                height={cardHeightPostsort}
+                cardFontSize={cardFontSizePostsort}
+                width={columnWidth}
+                lowCards2={lowCards2}
+                commentsByCardId={commentsByCardId}
+                activeComments={projection.comments}
+                onCommentChange={handleCommentChange}
+              />
+            )}
+            <LowCards
+              disagreeObj={disagreeObj}
+              height={cardHeightPostsort}
+              cardFontSize={cardFontSizePostsort}
+              width={columnWidth}
+              lowCards={lowCards}
+              commentsByCardId={commentsByCardId}
+              activeComments={projection.comments}
+              onCommentChange={handleCommentChange}
+            />
+          </>
         )}
-        {disagreeObj.displaySecondColumn && (
-          <LowCards2
-            disagreeObj={disagreeObj}
-            height={cardHeightPostsort}
-            cardFontSize={cardFontSizePostsort}
-            width={columnWidth}
-            lowCards2={lowCards2}
-          />
-        )}
-        <LowCards
-          disagreeObj={disagreeObj}
-          height={cardHeightPostsort}
-          cardFontSize={cardFontSizePostsort}
-          width={columnWidth}
-          lowCards={lowCards}
-        />
       </CardsContainer>
     </div>
   );

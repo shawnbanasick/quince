@@ -1,12 +1,14 @@
 import React, { useEffect, useState, useMemo } from "react";
 import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
-import addNoResultToPostsortResults from "./addNoResultToPostsortResults";
 import { v4 as uuid } from "uuid";
-import SaveLocalDataToLocalStorageButton from "./SaveLocalDataToLocalStorageButton";
+
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
+
+import decodeHTML from "../../utilities/decodeHTML";
+import addNoResultToPostsortResults from "./addNoResultToPostsortResults";
+import SaveLocalDataToLocalStorageButton from "./SaveLocalDataToLocalStorageButton";
 import LocalSubmitSuccessModal from "./LocalSubmitSuccessModal";
 import convertObjectToResults from "../sort/convertObjectToResults";
 import convertObjectToBaserowResults from "../sort/convertObjectToBaserowResults";
@@ -14,6 +16,7 @@ import getCurrentDateTime from "../../utilities/getCurrentDateTime";
 import createPresortObject from "./createPresortObject";
 import SubmitButtonBaserow from "./SubmitButtonBaserow";
 import createBaserowObject from "./createBaserowObject";
+import { encodeBaserowText } from "./encodeBaserowText";
 
 const getLangObj = (state) => state.langObj;
 const getConfigObj = (state) => state.configObj;
@@ -30,6 +33,15 @@ const getStoredJSON = (key, fallback = {}) => {
     console.error(`Invalid JSON in localStorage: ${key}`, error);
     return fallback;
   }
+};
+
+const encodePostsortResult = (value) => {
+  const text = String(value ?? "");
+  const match = text.match(/^(\([^)]+\): )([\s\S]*)$/);
+
+  return match
+    ? match[1] + encodeBaserowText(match[2])
+    : encodeBaserowText(text);
 };
 
 const SubmitPage = () => {
@@ -160,16 +172,6 @@ const SubmitPage = () => {
     baserowResults["r12"] = `(timeOnPostsortPage): ${timeData.postsort}`;
     baserowResults["r13"] = `(timeOnSurveyPage): ${timeData.survey}`;
 
-    // try {
-    //   // if (configObj.setupTarget === "local") {
-    //   //   transmissionResults["partId"] = localParticipantName || "no part ID";
-    //   //   transmissionResults["usercode"] = localUsercode || "no usercode set";
-    //   // }
-    // } catch (error) {
-    //   console.log(error);
-    //   alert("3: " + error.message);
-    // }
-
     // create r12 to r17 with presort results
     const presortObject = createPresortObject();
     const baserowObject = createBaserowObject();
@@ -220,7 +222,9 @@ const SubmitPage = () => {
         let newKey = keys[i].split("_");
         transmissionResults[newKey[0]] = sortedResultsPostsort[keys[i]];
         baserowResults[`r${baserowCounter}`] =
-          `${newKey[0]}: ${sortedResultsPostsort[keys[i]]}`;
+          `${newKey[0]}: ${encodePostsortResult(
+            sortedResultsPostsort[keys[i]],
+          )}`;
         baserowCounter++;
       }
     }
