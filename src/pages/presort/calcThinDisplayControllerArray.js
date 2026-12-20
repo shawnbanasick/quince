@@ -1,8 +1,10 @@
+// ** opt 2026-12-20 */
+
 const calcThinDisplayControllerArray = (
   remainingPosCount,
   remainingNegCount,
   sortRightArrays,
-  sortLeftArrays
+  sortLeftArrays,
 ) => {
   try {
     let totalNumPosItems = sortRightArrays.length;
@@ -41,7 +43,7 @@ const calcThinDisplayControllerArray = (
   } catch (e) {
     console.error(e);
     alert(
-      "There was an error calculating the thin display controller array. Please contact the developer"
+      "There was an error calculating the thin display controller array. Please contact the developer",
     );
   }
 };

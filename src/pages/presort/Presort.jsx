@@ -1,118 +1,143 @@
-import React, { useEffect, useRef } from "react";
-import cloneDeep from "lodash/cloneDeep";
+// ** opt 2026-12-20 */
+
+import React, { useEffect } from "react";
+import styled from "styled-components";
+import ReactHtmlParser from "html-react-parser";
+
+import useSettingsStore from "../../globalState/useSettingsStore";
+import useStore from "../../globalState/useStore";
+
 import PresortModal from "./PresortModal";
 import PresortDND from "./PresortDND";
-import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
-import styled from "styled-components";
 import PresortPreventNavModal from "./PresortPreventNavModal";
 import PresortFinishedModal from "./PresortFinishedModal";
 import PresortIsComplete from "./PresortIsComplete";
 import PleaseLogInFirst from "./PleaseLogInFirst";
-import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
-import useSettingsStore from "../../globalState/useSettingsStore";
-import useStore from "../../globalState/useStore";
-import PromptUnload from "../../utilities/PromptUnload";
 import PresortDndImages from "./PresortDndImages";
 
-const getLangObj = (state) => state.langObj;
-const getConfigObj = (state) => state.configObj;
-const getStatementsObj = (state) => state.statementsObj;
-const getCardFontSizePresort = (state) => state.cardFontSizePresort;
-const getIsLoggedIn = (state) => state.isLoggedIn;
-const getSetCurrentPage = (state) => state.setCurrentPage;
-const getSetProgressScore = (state) => state.setProgressScore;
-const getPresortNoReturn = (state) => state.presortNoReturn;
-const getResetColumnStatements = (state) => state.resetColumnStatements;
-const getSetDisplayNextButton = (state) => state.setDisplayNextButton;
+import PromptUnload from "../../utilities/PromptUnload";
+import decodeHTML from "../../utilities/decodeHTML";
+import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
+
+function getSessionId() {
+  try {
+    return localStorage.getItem("sessionId");
+  } catch {
+    return null;
+  }
+}
 
 const PresortPage = () => {
-  // GLOBAL STATE
-  const langObj = useSettingsStore(getLangObj);
-  const configObj = useSettingsStore(getConfigObj);
-  const statementsObj = useSettingsStore(getStatementsObj);
-  let cardFontSize = useStore(getCardFontSizePresort);
-  const isLoggedIn = useSettingsStore(getIsLoggedIn);
-  const setCurrentPage = useStore(getSetCurrentPage);
-  const setProgressScore = useStore(getSetProgressScore);
-  const presortNoReturn = useStore(getPresortNoReturn);
-  const resetColumnStatements = useSettingsStore(getResetColumnStatements);
-  const setDisplayNextButton = useStore(getSetDisplayNextButton);
-  const cardFontSizePersist = +localStorage.getItem("fontSizePresort");
-
-  if (cardFontSizePersist) {
-    cardFontSize = cardFontSizePersist;
-  }
-
-  // early return if log-in required and not logged in
-  // (checked before the "next button" effect so those screens never show it)
+  const config = useSettingsStore((state) => state.configObj);
+  const isLoggedIn = useSettingsStore((state) => state.isLoggedIn);
+  const presortNoReturn = useStore((state) => state.presortNoReturn);
+  const setDisplayNextButton = useStore((state) => state.setDisplayNextButton);
   const requiresLogin =
-    configObj.initialScreen !== "anonymous" && isLoggedIn === false;
+    config.initialScreen !== "anonymous" && isLoggedIn === false;
+  const active = !requiresLogin && !presortNoReturn;
 
-  // FIX: previously this ran unconditionally during render, which is a React
-  // anti-pattern (can cause extra re-renders / double-invoke issues under
-  // Strict Mode) and fired even on the PleaseLogInFirst / PresortIsComplete
-  // early-return screens where the "next" button shouldn't show. Moved into
-  // an effect and gated on the same conditions as the early returns below.
   useEffect(() => {
-    if (!requiresLogin && !presortNoReturn) {
-      setDisplayNextButton(true);
-    }
-  }, [requiresLogin, presortNoReturn, setDisplayNextButton]);
+    setDisplayNextButton(active);
+  }, [active, setDisplayNextButton]);
 
-  const startTimeRef = useRef(null);
+  if (requiresLogin) return <PleaseLogInFirst />;
+  if (presortNoReturn) return <PresortIsComplete />;
+  return <ActivePresortPage key={getSessionId() ?? "legacy"} />;
+};
+
+function ActivePresortPage() {
+  const lang = useSettingsStore((state) => state.langObj);
+  const config = useSettingsStore((state) => state.configObj);
+  const statementsObj = useSettingsStore((state) => state.statementsObj);
+  const resetColumnStatements = useSettingsStore(
+    (state) => state.resetColumnStatements,
+  );
+  const currentColumnStatements = useSettingsStore(
+    (state) => state.columnStatements,
+  );
+  const configuredFont = useStore((state) => state.cardFontSizePresort);
+  const setCurrentPage = useStore((state) => state.setCurrentPage);
+  const setProgressScore = useStore((state) => state.setProgressScore);
+
   useEffect(() => {
-    startTimeRef.current = Date.now();
-    const setStateAsync = async () => {
-      await setCurrentPage("presort");
+    setCurrentPage("presort");
+    try {
       localStorage.setItem("currentPage", "presort");
-      await setProgressScore(15);
+    } catch (error) {
+      console.error("Unable to save current page.", error);
+    }
+    setProgressScore(15);
+    let start = Date.now();
+    const sessionId = getSessionId();
+    const flush = () => {
+      if (start === null) return;
+      const startedAt = start;
+      start = null;
+      try {
+        if (localStorage.getItem("sessionId") === sessionId) {
+          calculateTimeOnPage(startedAt, "presortPage", "presortPage");
+        }
+      } catch (error) {
+        console.error("Unable to save presort duration.", error);
+      }
     };
-    setStateAsync();
+    const resume = () => {
+      if (start === null) start = Date.now();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("pageshow", resume);
     return () => {
-      calculateTimeOnPage(startTimeRef.current, "presortPage", "presortPage");
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pageshow", resume);
+      flush();
     };
   }, [setCurrentPage, setProgressScore]);
 
-  let columnStatements = statementsObj.columnStatements;
-
-  if (configObj.setupTarget === "local") {
-    columnStatements = JSON.parse(JSON.stringify(resetColumnStatements));
+  // Preserve adjustable text sizing; reject invalid persisted numeric values.
+  let cardFontSize = configuredFont;
+  try {
+    const saved = Number(localStorage.getItem("fontSizePresort"));
+    if (Number.isFinite(saved) && saved > 0) cardFontSize = saved;
+  } catch (error) {
+    console.error("Unable to read presort font size.", error);
   }
-
-  const headerBarColor = configObj.headerBarColor;
-  const initialScreen = configObj.initialScreen;
-  const statements = cloneDeep(columnStatements.statementList);
-  const imageSort = configObj.useImages;
-
-  const titleBarText = ReactHtmlParser(decodeHTML(langObj.titleBarText)) || "";
-
-  // early return if log-in required and not logged in
-  if (initialScreen !== "anonymous") {
-    if (isLoggedIn === false) {
-      return <PleaseLogInFirst />;
-    }
-  }
-  // early return of presort finished message if complete
-  if (presortNoReturn) {
-    return <PresortIsComplete />;
-  }
+  const imageSort = config.useImages;
+  const source =
+    config.setupTarget === "local"
+      ? resetColumnStatements
+      : statementsObj?.columnStatements;
+  const columnStatements = imageSort
+    ? Array.isArray(source?.imagesList)
+      ? source
+      : currentColumnStatements
+    : Array.isArray(source?.statementList)
+      ? source
+      : currentColumnStatements;
+  const titleBarText = ReactHtmlParser(decodeHTML(lang.titleBarText)) || "";
 
   return (
-    <React.Fragment>
+    <>
       <PromptUnload />
       <PresortModal />
       <PresortFinishedModal />
       <PresortPreventNavModal />
-      <SortTitleBar background={headerBarColor}>{titleBarText}</SortTitleBar>
+      <SortTitleBar $background={config.headerBarColor}>
+        {titleBarText}
+      </SortTitleBar>
       {imageSort ? (
-        <PresortDndImages cardFontSize={cardFontSize} />
+        <PresortDndImages
+          columnStatements={columnStatements}
+          cardFontSize={cardFontSize}
+        />
       ) : (
-        <PresortDND statements={statements} cardFontSize={cardFontSize} />
+        <PresortDND
+          columnStatements={columnStatements}
+          cardFontSize={cardFontSize}
+        />
       )}
-    </React.Fragment>
+    </>
   );
-};
+}
 
 export default PresortPage;
 
@@ -120,11 +145,12 @@ const SortTitleBar = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 100vw;
+  width: 100%;
+  box-sizing: border-box;
   padding-left: 1.5vw;
   padding-right: 1.5vw;
   min-height: 50px;
-  background-color: ${(props) => props.background};
+  background-color: ${(props) => props.$background};
   color: white;
   font-weight: bold;
   font-size: 28px;
