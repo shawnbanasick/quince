@@ -163,6 +163,7 @@ const LandingPage = () => {
     localStorage.removeItem("noResponseCheckArrayLC2");
     localStorage.removeItem("presortArray");
     localStorage.removeItem("resultsSurvey");
+    localStorage.removeItem("baserowSubmissionRecord");
 
     for (let i = 0; i < statementsObj.totalStatements; i++) {
       let key = `m_PostsortComment(s${i + 1})`;
