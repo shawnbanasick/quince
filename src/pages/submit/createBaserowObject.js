@@ -1,36 +1,26 @@
-const createBaserowObject = () => {
-  try {
-    const resultsPresort = JSON.parse(localStorage.getItem("resultsPresort"));
-
-    const baserowObject = {};
-
-    let numPos = resultsPresort?.npos;
-    if (isNaN(numPos)) {
-      numPos = 0;
-    }
-    let numNeu = resultsPresort?.nneu;
-    if (isNaN(numNeu)) {
-      numNeu = 0;
-    }
-    let numNeg = resultsPresort?.nneg;
-    if (isNaN(numNeg)) {
-      numNeg = 0;
-    }
-
-    baserowObject["r14"] = `(numPos): ${numPos}`;
-    baserowObject["r15"] = `(numNeu): ${numNeu}`;
-    baserowObject["r16"] = `(numNeg): ${numNeg}`;
-
-    baserowObject["r17"] = `(pos): ${resultsPresort?.posStateNums || []}`;
-    baserowObject["r18"] = `(neu): ${resultsPresort?.neuStateNums || []}`;
-    baserowObject["r19"] = `(neg): ${resultsPresort?.negStateNums || []}`;
-
-    return baserowObject;
-  } catch (error) {
-    console.log(error);
-
-    return {};
+// Optional argument lets mobile prepare results without a temporary storage write.
+// Keep the no-argument desktop API and existing r14-r19 field names.
+export default function createBaserowObject(resultsPresort = JSON.parse(localStorage.getItem("resultsPresort"))) {
+  if (!resultsPresort || typeof resultsPresort !== "object" || Array.isArray(resultsPresort)) {
+    throw new Error("Presort results are missing or invalid.");
   }
-};
-
-export default createBaserowObject;
+  const getCount = (value) => {
+    if (value == null || value === "" || !Number.isSafeInteger(Number(value)) || Number(value) < 0) {
+      throw new Error("Invalid presort count.");
+    }
+    return Number(value);
+  };
+  const getList = (value) => {
+    if (typeof value === "string" || Array.isArray(value)) return String(value);
+    if (value == null) return "";
+    throw new Error("Invalid presort statement list.");
+  };
+  return {
+    r14: `(numPos): ${getCount(resultsPresort.npos)}`,
+    r15: `(numNeu): ${getCount(resultsPresort.nneu)}`,
+    r16: `(numNeg): ${getCount(resultsPresort.nneg)}`,
+    r17: `(pos): ${getList(resultsPresort.posStateNums)}`,
+    r18: `(neu): ${getList(resultsPresort.neuStateNums)}`,
+    r19: `(neg): ${getList(resultsPresort.negStateNums)}`,
+  };
+}

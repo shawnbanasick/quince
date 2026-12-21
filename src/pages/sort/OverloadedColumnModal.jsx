@@ -16,8 +16,10 @@ const OverloadedColumnModal = () => {
   const triggerModalOpen = useStore(getTriggerModalOpen);
   const setTriggerSortOverloadedColumnModal = useStore(getSetTrigOverColModal);
 
-  const modalHead = ReactHtmlParser(decodeHTML(langObj.sortOverloadedColumnModalHead)) || "";
-  const modalText = ReactHtmlParser(decodeHTML(langObj.sortOverloadedColumnModalText)) || "";
+  const modalHead = ReactHtmlParser(decodeHTML(langObj.sortOverloadedColumnModalHead)) || "Overloaded Column";
+  const modalText =
+    ReactHtmlParser(decodeHTML(langObj.sortOverloadedColumnModalText)) ||
+    "Please move some items to another column to reduce the number of items in this column.";
 
   // const onOpenModal = () => setOpen(true);
   const onCloseModal = () => {
@@ -25,7 +27,7 @@ const OverloadedColumnModal = () => {
   };
 
   return (
-    <Modal className="customModal" open={triggerModalOpen} onClose={onCloseModal} center>
+    <Modal className="customModal" id="overloadedColumnModal" open={triggerModalOpen} onClose={onCloseModal} center>
       <ModalHeader>{modalHead}</ModalHeader>
       <hr />
       <ModalContent>{modalText}</ModalContent>

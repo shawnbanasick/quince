@@ -1,37 +1,14 @@
-const mobileCalcPresortCountsObject = (sortResults) => {
-  try {
-    let npos = 0;
-    let nneg = 0;
-    let nneu = 0;
-    let posStateNums = [];
-    let negStateNums = [];
-    let neuStateNums = [];
-    const presortObject = {};
+import { calculatePresortCounts } from "../../utilities/calculatePresortCounts.js";
 
-    sortResults.forEach((item) => {
-      if (item.yellowChecked === true) {
-        nneu++;
-        neuStateNums.push(item.statementNum);
-      } else if (item.greenChecked === true) {
-        npos++;
-        posStateNums.push(item.statementNum);
-      } else if (item.pinkChecked === true) {
-        nneg++;
-        negStateNums.push(item.statementNum);
-      }
-    });
-
-    presortObject["npos"] = npos;
-    presortObject["posStateNums"] = posStateNums.join("|");
-    presortObject["nneu"] = nneu;
-    presortObject["neuStateNums"] = neuStateNums.join("|");
-    presortObject["nneg"] = nneg;
-    presortObject["negStateNums"] = negStateNums.join("|");
-    return presortObject;
-  } catch (error) {
-    console.log("Error in calculating createPresortObject", error);
-    return;
-  }
-};
-
-export default mobileCalcPresortCountsObject;
+// This helper may be used during presort, so retain partial counts by default.
+// Use { requireComplete: true } when preparing final results.
+export default function mobileCalcPresortCountsObject(sortResults, { requireComplete = false } = {}) {
+  return calculatePresortCounts(sortResults, (item) => {
+    const flags = [
+      ["neu", item.yellowChecked], ["pos", item.greenChecked], ["neg", item.pinkChecked],
+    ];
+    const active = flags.filter(([, checked]) => checked === true);
+    if (active.length > 1) throw new Error("Conflicting presort classification flags.");
+    return active[0]?.[0];
+  }, "|", { allowUnclassified: !requireComplete });
+}

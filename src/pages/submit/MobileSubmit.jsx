@@ -8,320 +8,134 @@ import ReactHtmlParser from "html-react-parser";
 import MobileSubmitButtonBaserow from "./MobileSubmitButtonBaserow";
 import getCurrentDateTime from "../../utilities/getCurrentDateTime";
 import useScreenOrientation from "../../utilities/useScreenOrientation";
+import PromptUnload from "../../utilities/PromptUnload";
 import { v4 as uuid } from "uuid";
-import createBaserowObject from "./createBaserowObject";
-import mobileConvertObjectToBaserowResults from "../sort/mobileConvertObjectToBaserowResults";
-import createMobilePresortResultsObject from "./createMobilePresortResultsObject";
+import prepareMobileSubmissionResults, { createRecoverySnapshot } from "./prepareMobileSubmissionResults";
+import { isEnabled, linkedProjectHref, downloadText } from "./submissionUtilities";
 
-const getSetCurrentPage = (state) => state.setCurrentPage;
-const getSetProgressScore = (state) => state.setProgressScore;
-const getLangObj = (state) => state.langObj;
-const getConfigObj = (state) => state.configObj;
-const getDisplayGoodbyeMessage = (state) => state.displayGoodbyeMessage;
+const getSetCurrentPage = state => state.setCurrentPage;
+const getSetProgressScore = state => state.setProgressScore;
+const getLangObj = state => state.langObj;
+const getConfigObj = state => state.configObj;
+const getMapObj = state => state.mapObj;
+const getStatementsObj = state => state.statementsObj;
+const getDisplayGoodbyeMessage = state => state.displayGoodbyeMessage;
+const getSetDisplayGoodbyeMessage = state => state.setDisplayGoodbyeMessage;
 
-const MobileSubmit = () => {
+export default function MobileSubmit() {
   const setCurrentPage = useStore(getSetCurrentPage);
   const setProgressScore = useStore(getSetProgressScore);
-  const langObj = useSettingsStore(getLangObj);
-  const configObj = useSettingsStore(getConfigObj);
-  const dateString = getCurrentDateTime();
-  let sortResults = JSON.parse(localStorage.getItem("m_SortArray1"));
+  const lang = useSettingsStore(getLangObj);
+  const config = useSettingsStore(getConfigObj);
+  const mapObj = useSettingsStore(getMapObj);
+  const statementsObj = useSettingsStore(getStatementsObj);
   const displayGoodbyeMessage = useStore(getDisplayGoodbyeMessage);
-
+  const setDisplayGoodbyeMessage = useStore(getSetDisplayGoodbyeMessage);
   const [showTextAbove, setShowTextAbove] = useState(true);
-
-  const [timeData, setTimeData] = useState({
-    consent: "00:00:00",
-    landing: "00:00:00",
-    presort: "00:00:00",
-    thinning: "00:00:00",
-    sort: "00:00:00",
-    postsort: "00:00:00",
-    survey: "00:00:00",
-  });
+  const [snapshot, setSnapshot] = useState(null);
+  const [validationError, setValidationError] = useState("");
+  const [recoveryError, setRecoveryError] = useState(false);
+  const [prepareAttempt, setPrepareAttempt] = useState(0);
+  const orientation = useScreenOrientation();
+  const landscape = typeof orientation === "string" && orientation.startsWith("landscape");
+  const renderText = value => ReactHtmlParser(decodeHTML(value ?? "")) || "";
 
   useEffect(() => {
-    const getTimeFromStorage = (key, fallback = "00:00:00") => {
-      const value = localStorage.getItem(key);
-      return value !== null ? value : fallback;
-    };
-
-    const newTimeData = {
-      consent: getTimeFromStorage("timeOnconsentPage"),
-      landing: getTimeFromStorage("timeOnlandingPage"),
-      presort: getTimeFromStorage("timeOnpresortPage"),
-      thinning: getTimeFromStorage("timeOnthinningPage"),
-      sort: getTimeFromStorage("timeOnsortPage"),
-      postsort: getTimeFromStorage("timeOnpostsortPage"),
-      survey: getTimeFromStorage("timeOnsurveyPage"),
-    };
-
-    // Apply conditional logic
-    if (
-      configObj.showConsentPage === false ||
-      configObj.showConsentPage === "false"
-    ) {
-      newTimeData.consent = "n/a";
-    }
-    if (
-      configObj.showPostsort === false ||
-      configObj.showPostsort === "false"
-    ) {
-      newTimeData.postsort = "n/a";
-    }
-    if (configObj.showSurvey === false || configObj.showSurvey === "false") {
-      newTimeData.survey = "n/a";
-    }
-
-    setTimeData(newTimeData);
-  }, [configObj]);
-
-  // ***************
-  // *** TEXT LOCALIZATION ***
-  // ***************
-  const mobileSortTitleBar = ReactHtmlParser(
-    decodeHTML(langObj.mobileSortTitleBar),
-  );
-  const transferTextAbove =
-    ReactHtmlParser(decodeHTML(langObj.transferTextAbove)) || "";
-  const transferTextBelow =
-    ReactHtmlParser(decodeHTML(langObj.transferTextBelow)) || "";
-  const goodbyeMessage =
-    ReactHtmlParser(decodeHTML(langObj.goodbyeMessage)) || "";
-  const screenOrientationText =
-    ReactHtmlParser(decodeHTML(langObj.screenOrientationText)) || "";
-
-  // PERSISTENT STATE - read in results if they exist in local storage
-  const resultsPresort =
-    JSON.parse(localStorage.getItem("m_PresortResults")) || {};
-  const resultsSortObj =
-    JSON.parse(localStorage.getItem("columnStatements")) || {};
-
-  const m_SortCharacteristicsArray = JSON.parse(
-    localStorage.getItem("m_SortCharacteristicsArray"),
-  );
-
-  const presortResults = createMobilePresortResultsObject(resultsPresort);
-  localStorage.setItem("resultsPresort", JSON.stringify(presortResults));
-
-  // **********************
-  // *** USE HOOKS ***************
-  // **********************
-  let screenOrientation = useScreenOrientation();
-
-  useEffect(() => {
-    let startTime = Date.now();
-    const setStateAsync = async () => {
-      await setCurrentPage("submit");
-      localStorage.setItem("currentPage", "submit");
-      await setProgressScore(20);
-    };
-    setStateAsync();
+    const started = Date.now();
+    setCurrentPage("submit");
+    setProgressScore(20);
+    setDisplayGoodbyeMessage(false);
+    try { localStorage.setItem("currentPage", "submit"); }
+    catch { /* Preparation reports inaccessible storage. */ }
     return () => {
-      calculateTimeOnPage(startTime, "submitPage", "submitPage");
+      try { calculateTimeOnPage(started, "submitPage", "submitPage"); }
+      catch { /* Do not prevent navigation if timing storage is unavailable. */ }
     };
-  }, [setCurrentPage, setProgressScore]);
+  }, [setCurrentPage, setProgressScore, setDisplayGoodbyeMessage]);
 
-  // *******************
-  // *** RESULTS PREP ***************
-  // *******************
-
-  let baserowResults = {};
-  let resultsSurveyFromStorage = JSON.parse(
-    localStorage.getItem("resultsSurvey"),
-  );
-  if (resultsSurveyFromStorage === undefined) {
-    resultsSurveyFromStorage = {};
-  }
-
-  let randomId = localStorage.getItem("randomId") || uuid();
-  let partId = localStorage.getItem("partId") || "no part ID";
-  let usercode = localStorage.getItem("usercode") || "no usercode set";
-  let creationDate = configObj.creationDate || "unknown date";
-
-  baserowResults["r1"] = configObj.studyTitle
-    ? `(projectName): ${configObj.studyTitle} - ${creationDate}`
-    : `(projectName): my Q study - ${creationDate}`;
-  baserowResults["r2"] = `(randomId): ${randomId}`;
-  baserowResults["r3"] = `(partId): ${partId}`;
-  baserowResults["r4"] = `(urlUsercode): ${usercode}`;
-  baserowResults["r5"] = `(dateTime): ${dateString}`;
-  baserowResults["r6"] = `(desktop/mobile): mobile`;
-  baserowResults["r7"] = `(timeOnConsentPage): ${timeData.consent}`;
-  baserowResults["r8"] = `(timeOnWelcomePage): ${timeData.landing}`;
-  baserowResults["r9"] = `(timeOnPresortPage): ${timeData.presort}`;
-  baserowResults["r10"] = `(timeOnRefinePage): ${timeData.thinning}`;
-  baserowResults["r11"] = `(timeOnSortPage): ${timeData.sort}`;
-  baserowResults["r12"] = `(timeOnPostsortPage): ${timeData.postsort}`;
-  baserowResults["r13"] = `(timeOnSurveyPage): ${timeData.survey}`;
-
-  try {
-    // creates r13 to r18 with presort results
-    const baserowObject = createBaserowObject();
-
-    baserowResults = {
-      ...baserowResults,
-      ...baserowObject,
-    };
-  } catch (error) {
-    console.log(error);
-    alert("4: " + error.message);
-  }
-
-  let baserowCounter = 22;
-
-  try {
-    // if project included POSTSORT, read in complete sorted results
-    if (configObj.showPostsort) {
-      const resultsPostsort =
-        JSON.parse(localStorage.getItem("resultsPostsort")) || {};
-
-      const parseColumnKey = (key) => {
-        const match = key.match(/^column(N)?(\d+)_(\d+)$/);
-        if (!match) return { colNum: 0, idx: 0 };
-        const [, isNegative, num, idx] = match;
-        return {
-          colNum: isNegative ? -Number(num) : Number(num),
-          idx: Number(idx),
-        };
-      };
-
-      const sortedResultsPostsort = Object.fromEntries(
-        Object.entries(resultsPostsort).sort(([keyA], [keyB]) => {
-          const a = parseColumnKey(keyA);
-          const b = parseColumnKey(keyB);
-          if (b.colNum !== a.colNum) return b.colNum - a.colNum; // highest → lowest
-          return a.idx - b.idx; // ascending within same column
-        }),
-      );
-
-      const keys = Object.keys(sortedResultsPostsort);
-
-      for (let i = 0; i < keys.length; i++) {
-        // skip unnecessary entries
-        let skipText = keys[i].substring(0, 9);
-        if (skipText === "textArea-") {
-          continue;
-        }
-
-        let response = sortedResultsPostsort[keys[i]];
-        if (response === "") {
-          response = ` no response`;
-        }
-        baserowResults[`r${baserowCounter}`] = `${keys[i]}: ${response}`;
-        baserowCounter++;
-      }
+  useEffect(() => {
+    if (!config || snapshot) return;
+    setValidationError("");
+    try {
+      setSnapshot(prepareMobileSubmissionResults({
+        storage: localStorage, config, statementsObj, mapObj, createId: uuid,
+        dateString: getCurrentDateTime(),
+      }));
+    } catch (error) {
+      setValidationError(error?.message || "The results could not be prepared.");
     }
-  } catch (error) {
-    console.log(error);
-    alert("5: " + error.message);
-  }
+  }, [config, statementsObj, mapObj, prepareAttempt, snapshot]);
 
-  // ** IF SURVEY, read in results
-  try {
-    if (configObj.showSurvey && resultsSurveyFromStorage !== undefined) {
-      const keys = Object.keys(resultsSurveyFromStorage);
-      for (let i = 0; i < keys.length; i++) {
-        // skip unnecessary entries
-        baserowResults[`r${baserowCounter}`] =
-          `${keys[i]}: ${resultsSurveyFromStorage[keys[i]]}`;
-        baserowCounter++;
-      }
-    }
-  } catch (error) {
-    console.log(error);
-    alert("6: " + error.message);
-  }
+  const handleRecovery = () => {
+    try {
+      const recovery = createRecoverySnapshot(localStorage);
+      downloadText(JSON.stringify(recovery, null, 2), "KADE_mobile_recovery.json", "application/json");
+      setRecoveryError(false);
+    } catch { setRecoveryError(true); }
+  };
 
-  // let resultsSort;
-  let baserowSortResults;
-  try {
-    // *** SORT RESULTS to obtain consistent results object
-    if (
-      Object.keys(resultsSortObj).length !== 0 &&
-      resultsSortObj !== undefined &&
-      Object.keys(presortResults).length !== 0 &&
-      presortResults !== undefined
-    ) {
-      // add entries "r20 and r21"
-      baserowSortResults = mobileConvertObjectToBaserowResults(
-        // all results
-        [...sortResults],
-        [...m_SortCharacteristicsArray],
-      );
-    }
-  } catch (error) {
-    console.log(error);
-    alert("7: " + error.message);
-  }
+  const linkedUrl = snapshot && isEnabled(config.linkToSecondProject)
+    ? linkedProjectHref(config.secondProjectUrl, snapshot.ids, window.location.href) : null;
 
-  try {
-    baserowResults = {
-      ...baserowResults,
-      ...baserowSortResults,
-    };
-  } catch (error) {
-    console.log(error);
-    alert("8: " + error.message);
-  }
-
-  console.log(JSON.stringify(baserowResults, null, 2));
-
-  // ***************
-  // *** EARLY RETURNS ***************
-  // ***************
-  if (screenOrientation === "landscape-primary") {
-    return (
-      <OrientationDiv>
-        <h1>{screenOrientationText}</h1>
-      </OrientationDiv>
-    );
-  }
-
-  if (displayGoodbyeMessage === true) {
-    if (configObj.linkToSecondProject === true) {
-      return (
-        <GoodbyeDiv>
-          {langObj.linkedProjectMessage}
-          <a
-            id="secondProjectLink"
-            href={`${configObj.secondProjectUrl}/#/?usercode=${configObj.urlUsercode}`}
-            style={{ targetNew: "tab", textDecoration: "none" }}
-          >
-            <StyledButton>{langObj.linkedProjectBtnMessage}</StyledButton>
-          </a>
-        </GoodbyeDiv>
-      );
-    } else {
-      // *** goodbye message for a normal firebase project ***
-      return (
-        <GoodbyeDivContainer>
-          <GoodbyeDiv>{goodbyeMessage}</GoodbyeDiv>
-        </GoodbyeDivContainer>
-      );
-    }
-  }
-
+  // Do not unmount the submission controls during an orientation change.
+  // The request, failure count, snapshot and fallback state remain intact.
   return (
-    <ScrollableContainer>
-      <SortTitleBar background={configObj.headerBarColor}>
-        {mobileSortTitleBar}
-      </SortTitleBar>
-      <MainContainer>
-        {showTextAbove && <ContentDiv>{transferTextAbove}</ContentDiv>}
-        <MobileSubmitButtonBaserow
-          results={baserowResults}
-          setShowText={setShowTextAbove}
-        />
-        {showTextAbove && (
-          <BelowContentDiv>{transferTextBelow}</BelowContentDiv>
+    <>
+      {!displayGoodbyeMessage && <PromptUnload />}
+      {landscape && (
+        <OrientationDiv><h1>{renderText(lang.screenOrientationText)}</h1></OrientationDiv>
+      )}
+      <div hidden={landscape} style={{ width: "100%" }}>
+        {displayGoodbyeMessage && snapshot ? (
+          <GoodbyeDivContainer>
+            <GoodbyeDiv>
+              {isEnabled(config.linkToSecondProject) ? (
+                <>
+                  {renderText(lang.linkedProjectMessage)}
+                  {linkedUrl ? (
+                    <StyledButton id="secondProjectLink" href={linkedUrl}>
+                      {renderText(lang.linkedProjectBtnMessage)}
+                    </StyledButton>
+                  ) : <SubmissionWarning role="alert">{renderText(lang.invalidLinkedProjectUrl || "The linked project URL is invalid. Please contact the researcher.")}</SubmissionWarning>}
+                </>
+              ) : renderText(lang.goodbyeMessage)}
+            </GoodbyeDiv>
+          </GoodbyeDivContainer>
+        ) : (
+          <ScrollableContainer>
+            <SortTitleBar background={config?.headerBarColor}>{renderText(lang.mobileSortTitleBar)}</SortTitleBar>
+            <MainContainer>
+              {validationError ? (
+                <SubmissionWarning role="alert">
+                  {renderText(lang.submissionValidationError || "The results could not be validated. Your results have not been sent. Please contact the researcher or check the results again.")}
+                  <p>{validationError}</p>
+                  <RecoveryButton type="button" onClick={() => setPrepareAttempt(n => n + 1)}>
+                    {renderText(lang.checkResultsAgain || "Check results again")}
+                  </RecoveryButton>
+                  <RecoveryButton type="button" onClick={handleRecovery}>
+                    {renderText(lang.downloadRecoveryResults || "Download recovery data")}
+                  </RecoveryButton>
+                  {recoveryError && <p>{renderText(lang.downloadRecoveryError || "Unable to download recovery data.")}</p>}
+                </SubmissionWarning>
+              ) : !snapshot ? (
+                <ContentDiv role="status">{renderText(lang.preparingResults || "Preparing results…")}</ContentDiv>
+              ) : (
+                <>
+                  {showTextAbove && <ContentDiv>{renderText(lang.transferTextAbove)}</ContentDiv>}
+                  <MobileSubmitButtonBaserow
+                    key={`${snapshot.ids.randomId}:${snapshot.ids.sessionId}:${config.baserowDatabaseIdNumber}`}
+                    results={snapshot.results} ids={snapshot.ids} setShowText={setShowTextAbove}
+                  />
+                  {showTextAbove && <BelowContentDiv>{renderText(lang.transferTextBelow)}</BelowContentDiv>}
+                </>
+              )}
+            </MainContainer>
+          </ScrollableContainer>
         )}
-      </MainContainer>
-    </ScrollableContainer>
+      </div>
+    </>
   );
-};
-
-export default MobileSubmit;
+}
 
 const MainContainer = styled.div`
   display: flex;
@@ -340,7 +154,8 @@ const MainContainer = styled.div`
 
 const SortTitleBar = styled.div`
   display: flex;
-  width: 100vw;
+  width: 100%;
+  box-sizing: border-box;
   padding-left: 10px;
   padding-right: 1.5vw;
   padding-top: 5px;
@@ -363,6 +178,8 @@ const ContentDiv = styled.div`
   width: 80%;
   font-size: 15px;
   padding: 25px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   align-self: center;
 `;
 
@@ -388,7 +205,8 @@ const GoodbyeDiv = styled.div`
   display: flex;
   justify-self: center;
   width: 80vw;
-  height: calc(100vh - 50px);
+  min-height: calc(100vh - 50px);
+  overflow-wrap: anywhere;
   text-align: center;
   font-size: 22px;
   align-items: center;
@@ -412,6 +230,7 @@ const ScrollableContainer = styled.div`
   flex-direction: column;
   align-items: center;
   width: 100%;
+  box-sizing: border-box;
   max-height: 90vh; /* Set desired max height */
   overflow-y: auto;
   overflow-x: hidden;
@@ -437,7 +256,7 @@ const ScrollableContainer = styled.div`
   }
 `;
 
-const StyledButton = styled.button`
+const StyledButton = styled.a`
   grid-area: b;
   border-color: #2e6da4;
   color: white;
@@ -449,7 +268,6 @@ const StyledButton = styled.button`
   width: fit-content;
   height: 50px;
   justify-self: right;
-  margin-right: 35px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -465,4 +283,26 @@ const StyledButton = styled.button`
   &:focus {
     background-color: ${({ theme }) => theme.focus};
   }
+`;
+
+const SubmissionWarning = styled.div`
+  width: 85%;
+  box-sizing: border-box;
+  padding: 12px;
+  background: #ffc067;
+  color: #302519;
+  border-radius: 10px;
+  text-align: center;
+  overflow-wrap: anywhere;
+`;
+const RecoveryButton = styled.button`
+  display: block;
+  margin: 12px auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.5em 1em;
+  background: ${({ theme }) => theme.primary};
+  color: white;
+  border: 1px solid #2e6da4;
+  border-radius: 3px;
 `;

@@ -17,9 +17,7 @@ const getStatementsObj = (state) => state.statementsObj;
 
 const EMPTY_CARDS = [];
 
-const isCardList = (value) =>
-  Array.isArray(value) &&
-  value.every((card) => card && typeof card.id === "string");
+const isCardList = (value) => Array.isArray(value) && value.every((card) => card && typeof card.id === "string");
 
 const isColumnState = (value) =>
   value !== null &&
@@ -32,9 +30,7 @@ const isColumnState = (value) =>
 
 // An omitted empty column is safe to reconstruct from the prescribed headers.
 const ensureColumns = (value, headers) => {
-  const missing = headers.filter(
-    (header) => !Array.isArray(value.vCols[`column${header}`]),
-  );
+  const missing = headers.filter((header) => !Array.isArray(value.vCols[`column${header}`]));
   if (!missing.length) return value;
   const vCols = { ...value.vCols };
   missing.forEach((header) => {
@@ -58,18 +54,9 @@ const readPresortColumns = (headers) => {
 
 const validInventory = (columns, total) => {
   if (!Number.isInteger(total) || total <= 0) return false;
-  const ids = [
-    ...columns.statementList,
-    ...Object.values(columns.vCols).flat(),
-  ].map((card) => card?.id);
-  const expected = new Set(
-    Array.from({ length: total }, (_, index) => `s${index + 1}`),
-  );
-  return (
-    ids.length === total &&
-    ids.every((id) => expected.delete(id)) &&
-    expected.size === 0
-  );
+  const ids = [...columns.statementList, ...Object.values(columns.vCols).flat()].map((card) => card?.id);
+  const expected = new Set(Array.from({ length: total }, (_, index) => `s${index + 1}`));
+  return ids.length === total && ids.every((id) => expected.delete(id)) && expected.size === 0;
 };
 
 const SortGrid = (props) => {
@@ -77,19 +64,8 @@ const SortGrid = (props) => {
   const mapObj = useSettingsStore(getMapObj);
   const statementsObj = useSettingsStore(getStatementsObj);
 
-  const {
-    greenCardColor,
-    yellowCardColor,
-    pinkCardColor,
-    warnOverloadedColumn,
-  } = configObj;
-  const {
-    qSortHeaders,
-    qSortHeaderNumbers,
-    columnColorsArray,
-    columnHeadersColorsArray,
-    qSortPattern,
-  } = mapObj;
+  const { greenCardColor, yellowCardColor, pinkCardColor, warnOverloadedColumn } = configObj;
+  const { qSortHeaders, qSortHeaderNumbers, columnColorsArray, columnHeadersColorsArray, qSortPattern } = mapObj;
 
   const { cardHeight, cardFontSize, fontColor, columnWidth } = props;
   const totalStatements = Number(statementsObj.totalStatements);
@@ -101,10 +77,7 @@ const SortGrid = (props) => {
     isColumnState,
   );
 
-  const columnStatements = useMemo(
-    () => ensureColumns(storedColumns, qSortHeaders),
-    [storedColumns, qSortHeaders],
-  );
+  const columnStatements = useMemo(() => ensureColumns(storedColumns, qSortHeaders), [storedColumns, qSortHeaders]);
 
   // Restore derived state once on mount, also clearing stale completion flags
   // if an invalid saved inventory is encountered.
@@ -125,8 +98,7 @@ const SortGrid = (props) => {
     );
     try {
       nextSortState.sortFinishedModalHasBeenShown =
-        nextSortState.isSortingFinished &&
-        localStorage.getItem("hasShownSortFinModal") === "true";
+        nextSortState.isSortingFinished && localStorage.getItem("hasShownSortFinModal") === "true";
     } catch (error) {
       console.error("Unable to read sorting modal preference:", error);
     }
@@ -141,36 +113,20 @@ const SortGrid = (props) => {
       const sameColumn = source.droppableId === destination.droppableId;
       if (sameColumn && source.index === destination.index) return;
 
-      const allowed = new Set([
-        "statements",
-        ...qSortHeaders.map((header) => `column${header}`),
-      ]);
-      if (
-        !allowed.has(source.droppableId) ||
-        !allowed.has(destination.droppableId)
-      )
-        return;
+      const allowed = new Set(["statements", ...qSortHeaders.map((header) => `column${header}`)]);
+      if (!allowed.has(source.droppableId) || !allowed.has(destination.droppableId)) return;
 
       if (
         sameColumn &&
         source.droppableId !== "statements" &&
-        columnStatements.vCols[source.droppableId]?.[source.index]?.id !==
-          draggableId
+        columnStatements.vCols[source.droppableId]?.[source.index]?.id !== draggableId
       ) {
-        console.error(
-          "SortGrid: reorder source does not match the dragged card.",
-          result,
-        );
+        console.error("SortGrid: reorder source does not match the dragged card.", result);
         return;
       }
 
       const nextColumns = sameColumn
-        ? reorderColumn(
-            source.droppableId,
-            source.index,
-            destination.index,
-            columnStatements,
-          )
+        ? reorderColumn(source.droppableId, source.index, destination.index, columnStatements)
         : moveCard(columnStatements, source, destination, draggableId);
 
       if (nextColumns === columnStatements) return;
@@ -186,10 +142,7 @@ const SortGrid = (props) => {
 
       // Preserve the legacy result field used by other application components.
       if (!sameColumn) {
-        const getList = (id) =>
-          id === "statements"
-            ? nextColumns.statementList
-            : nextColumns.vCols[id];
+        const getList = (id) => (id === "statements" ? nextColumns.statementList : nextColumns.vCols[id]);
 
         nextSortState.result = {
           [source.droppableId]: [...getList(source.droppableId)],
@@ -208,23 +161,17 @@ const SortGrid = (props) => {
         console.error("Unable to read sorting modal preference:", error);
       }
 
-      nextSortState.sortFinishedModalHasBeenShown =
-        nextSortState.isSortingFinished;
-      if (nextSortState.isSortingFinished && !hasShown) {
-        nextSortState.triggerSortingFinishedModal = true;
-      } else if (!nextSortState.isSortingFinished) {
-        nextSortState.triggerSortingFinishedModal = false;
-      }
+      const wasSortingFinished = useStore.getState().isSortingFinished === true;
+      const justFinished = !wasSortingFinished && nextSortState.isSortingFinished;
+      nextSortState.triggerSortingFinishedModal = justFinished && !hasShown;
+      nextSortState.sortFinishedModalHasBeenShown = nextSortState.isSortingFinished && (hasShown || justFinished);
 
       setColumnStatements(nextColumns);
       useStore.setState(nextSortState);
       setLastDroppedCard(draggableId);
 
       try {
-        localStorage.setItem(
-          "hasShownSortFinModal",
-          String(nextSortState.isSortingFinished),
-        );
+        localStorage.setItem("hasShownSortFinModal", String(nextSortState.sortFinishedModalHasBeenShown));
       } catch (error) {
         console.error("Unable to save sorting modal preference:", error);
       }
@@ -255,10 +202,7 @@ const SortGrid = (props) => {
         pinkCardColor={pinkCardColor}
         fontColor={fontColor}
         lastDroppedCard={
-          lastDroppedCard &&
-          columnStatements.vCols[columnId]?.some(
-            (card) => card.id === lastDroppedCard,
-          )
+          lastDroppedCard && columnStatements.vCols[columnId]?.some((card) => card.id === lastDroppedCard)
             ? lastDroppedCard
             : null
         }
@@ -267,10 +211,7 @@ const SortGrid = (props) => {
   });
 
   return (
-    <DragDropContext
-      onDragStart={() => setLastDroppedCard(null)}
-      onDragEnd={onDragEnd}
-    >
+    <DragDropContext onDragStart={() => setLastDroppedCard(null)} onDragEnd={onDragEnd}>
       <div className="rootDiv">{columns}</div>
     </DragDropContext>
   );

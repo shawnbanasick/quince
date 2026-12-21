@@ -1,116 +1,57 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
 import useSettingsStore from "../../globalState/useSettingsStore";
-import useStore from "../../globalState/useStore";
 import CopyToClipboardButton from "./CopyToClipboardButton";
+import { downloadText, formatSubmissionResults } from "./submissionUtilities";
 
-const getLangObj = (state) => state.langObj;
-const getConfigObj = (state) => state.configObj;
-const getSetDisableRefreshCheck = (state) => state.setDisableRefreshCheck;
+const getLangObj = state => state.langObj;
+const getConfigObj = state => state.configObj;
 
-const SubmitResultsButton = (props) => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const configObj = useSettingsStore(getConfigObj);
-  const setDisableRefreshCheck = useStore(getSetDisableRefreshCheck);
-
-  const defaultEmailClientFailText =
-    ReactHtmlParser(decodeHTML(langObj.defaultEmailClientFail)) || "";
-  const databaseFailText =
-    ReactHtmlParser(decodeHTML(langObj.submitFailMessage)) || "";
-  const databaseFailText2 =
-    ReactHtmlParser(decodeHTML(langObj.submitFailMessage2)) || "";
-  const databaseFailText3 =
-    ReactHtmlParser(decodeHTML(langObj.submitFailMessage3)) || "";
-
-  const unableToConnectText =
-    ReactHtmlParser(decodeHTML(langObj.unableToConnect)) || "";
-
-  // Local State for email button visibility
-  const [belowButtonMessage, setBelowButtonMessage] =
-    useState(databaseFailText);
-
-  const rawData = props.results;
-  const emailAddress = configObj.emailAddress;
-  const btnTransferText =
-    ReactHtmlParser(decodeHTML(langObj.btnTransferEmail)) || "";
-
-  const handleClickDownload = (e) => {
-    e.preventDefault();
-    const formattedResultsTxt = Object.entries(props.results)
-      .map(([key, value]) => `${key}: ${value}`)
-      .join("\n");
-    const blob = new Blob([formattedResultsTxt], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "my_Q-sort_results.txt";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    // setShowCopyButtons(false);
+export default function MobileSubmitButtonEmail({ results, participantRandomId, uncertain = false }) {
+  const lang = useSettingsStore(getLangObj);
+  const config = useSettingsStore(getConfigObj);
+  const [openedEmail, setOpenedEmail] = useState(false);
+  const [downloadFailed, setDownloadFailed] = useState(false);
+  const renderText = value => ReactHtmlParser(decodeHTML(value ?? "")) || "";
+  const address = typeof config.emailAddress === "string" ? config.emailAddress.trim() : "";
+  // This config is intended to contain a single researcher email address.
+  const validEmail = /^[^\s@?&#,;]+@[^\s@?&#,;]+\.[^\s@?&#,;]+$/.test(address);
+  const href = validEmail
+    ? `mailto:${encodeURIComponent(address).replace(/%40/g, "@")}?subject=${encodeURIComponent(config.emailSubjectLine ?? "")}`
+    : undefined;
+  const handleDownload = () => {
+    try {
+      const safeId = String(participantRandomId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 60);
+      downloadText(formatSubmissionResults(results), `my_Q-sort_results${safeId ? "_" + safeId : ""}.txt`);
+      setDownloadFailed(false);
+    } catch { setDownloadFailed(true); }
   };
 
-  const handleClick = (e) => {
-    e.preventDefault();
-    // setTransmittingData(true);
-    // setCheckInternetConnection(false);
-    setBelowButtonMessage(defaultEmailClientFailText);
-    // create results object for transmission - * is a delimiter
-    let formattedResultsTxt = "";
-    for (const [key, value] of Object.entries(props.results)) {
-      formattedResultsTxt = formattedResultsTxt + `${key}:| ${value} | `;
-    }
-
-    console.log(JSON.stringify(formattedResultsTxt, null, 2));
-
-    // Pass to Email client
-    if (navigator.userAgent.toLowerCase().indexOf("chrome") > -1) {
-      // Do Chrome-related actions  -  %0D%0A is a line break
-      window.open(
-        `mailto:${configObj.emailAddress}?subject=${configObj.emailSubjectLine}`,
-      );
-      // setShowEmailButtons(true);
-      // setShowCopyButtons(true);
-    } else {
-      // Do non-Chrome-related actions   -  %0D%0A is a line break
-      window.location.href = `mailto:${configObj.emailAddress}?subject=${configObj.emailSubjectLine}`;
-      // setShowEmailButtons(true);
-      // setShowCopyButtons(true);
-    }
-  };
-
-  // set disable refresh check
-  useEffect(() => {
-    setDisableRefreshCheck(true);
-  }, [setDisableRefreshCheck]);
-
+  // Copy/opening a draft/download does not confirm successful delivery.
+  // Leave the parent's refresh protection enabled.
   return (
     <PageContainer>
-      <UnableText>{unableToConnectText}</UnableText>
-      <FailText2Div>{databaseFailText2}</FailText2Div>
-      <CopyToClipboardButton
-        type={"results"}
-        content={rawData}
-        text={langObj.clipboardResults}
-      />
-      {belowButtonMessage}
-      <StyledEmailButton tabindex="0" onClick={(e) => handleClick(e)}>
-        {btnTransferText}
-      </StyledEmailButton>
-      <FailText2Div>{databaseFailText3}</FailText2Div>
-      <DownloadResultsButton onClick={(e) => handleClickDownload(e)}>
-        {langObj.downloadResultsButtonText}
+      <UnableText>{renderText(uncertain ? lang.submissionUncertainHeading || "Upload not confirmed" : lang.unableToConnect)}</UnableText>
+      <FailText2Div>{renderText(lang.submitFailMessage2)}</FailText2Div>
+      <CopyToClipboardButton type="results" content={results} text={lang.clipboardResults} />
+      {renderText(openedEmail ? lang.defaultEmailClientFail : lang.submitFailMessage)}
+      {validEmail ? (
+        <StyledEmailButton href={href} onClick={() => setOpenedEmail(true)}>
+          {renderText(lang.btnTransferEmail)}
+        </StyledEmailButton>
+      ) : <FailText2Div role="alert">{renderText(lang.invalidResearcherEmail || "No valid researcher email address is configured. Please save your results.")}</FailText2Div>}
+      <FailText2Div>{renderText(lang.submitFailMessage3)}</FailText2Div>
+      <DownloadResultsButton type="button" onClick={handleDownload}>
+        {renderText(lang.downloadResultsButtonText)}
       </DownloadResultsButton>
+      {downloadFailed && <FailText2Div role="alert">{renderText(lang.downloadRecoveryError || "Unable to download results. Please use the copy option.")}</FailText2Div>}
     </PageContainer>
   );
-};
-export default SubmitResultsButton;
+}
 
-const StyledEmailButton = styled.button`
+const StyledEmailButton = styled.a`
   display: flex;
   border-color: #2e6da4;
   color: white;
@@ -120,7 +61,7 @@ const StyledEmailButton = styled.button`
   border-radius: 3px;
   text-decoration: none;
   width: auto;
-  height: 50px;
+  min-height: 50px;
   align-items: center;
   justify-content: center;
   margin-top: 30px;
@@ -136,28 +77,17 @@ const StyledEmailButton = styled.button`
 
 const UnableText = styled.div`
   text-align: center;
-  width: 70%;
+  width: 90%;
   font-weight: bold;
   font-size: 1.4em;
   margin-bottom: 0.5em;
   margin-top: 0.5em;
 `;
 
-const ContentDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  line-height: 1.2em;
-  width: 65vw;
-  font-size: 1.35em;
-  align-self: center;
-`;
-
 const FailText2Div = styled.div`
   margin-top: 10px;
   text-align: center;
-  width: 70%;
+  width: 90%;
 `;
 
 const DownloadResultsButton = styled.button`
@@ -168,8 +98,8 @@ const DownloadResultsButton = styled.button`
   padding: 0.25em 1em;
   border-radius: 3px;
   text-decoration: none;
-  width: 220px;
-  height: 50px;
+  width: min(220px, 100%);
+  min-height: 50px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -188,14 +118,7 @@ const PageContainer = styled.div`
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  width: 100%;
+  overflow-wrap: anywhere;
 `;
 
-const DownloadContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  /* border: 1px solid #2e6da4; */
-`;

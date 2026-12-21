@@ -3,82 +3,69 @@ import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
 import useSettingsStore from "../../globalState/useSettingsStore";
+import { formatSubmissionResults } from "./submissionUtilities";
 
-const getLangObj = (state) => state.langObj;
+const getLangObj = state => state.langObj;
 
-const CopyToClipboardButton = (props) => {
-  // GLOBAL STATE
-  const langObj = useSettingsStore(getLangObj);
-  const copiedText = ReactHtmlParser(decodeHTML(langObj.copiedText)) || "";
-  const copyTextError =
-    ReactHtmlParser(decodeHTML(langObj.copyTextError)) || "";
-
-  // LOCAL STATE
+export default function CopyToClipboardButton({ type, content, text }) {
+  const lang = useSettingsStore(getLangObj);
   const [result, setResult] = useState("");
-
-  // ref to track the pending "clear message" timeout so we can cancel it
-  // on unmount or when a new click supersedes it
+  const [manual, setManual] = useState(false);
   const timeoutRef = useRef(null);
+  const mounted = useRef(false);
+  const lock = useRef(false);
+  const renderText = value => ReactHtmlParser(decodeHTML(value ?? "")) || "";
+  const formatted = type === "results"
+    ? formatSubmissionResults(content, " * ", true)
+    : String(content ?? "");
 
-  // clear any pending timeout when the component unmounts
   useEffect(() => {
+    mounted.current = true;
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      mounted.current = false;
+      clearTimeout(timeoutRef.current);
     };
   }, []);
 
-  // async generic function for copying to clipboard
-  async function copyToClipboard() {
+  const handleClick = async () => {
+    if (lock.current) return;
+    lock.current = true;
+    clearTimeout(timeoutRef.current);
     try {
-      let formattedResultsTxt = "";
-      if (props.type === "results") {
-        for (const [key, value] of Object.entries(props.content)) {
-          formattedResultsTxt = formattedResultsTxt + `${key}: ${value} * `;
-        }
-      } else {
-        formattedResultsTxt = props.content;
-      }
-
-      await navigator.clipboard.writeText(formattedResultsTxt);
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable.");
+      await navigator.clipboard.writeText(formatted);
+      if (!mounted.current) return;
       setResult("success");
-    } catch (err) {
+      setManual(false);
+    } catch {
+      if (!mounted.current) return;
       setResult("error");
-      console.error("Failed to copy: ", err);
+      setManual(true);
     } finally {
-      // cancel any previously scheduled clear so rapid clicks don't
-      // race each other and clear the message early
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-      timeoutRef.current = setTimeout(() => {
+      lock.current = false;
+      if (mounted.current) timeoutRef.current = setTimeout(() => {
         setResult("");
         timeoutRef.current = null;
       }, 3000);
     }
-  }
-
-  const handleClick = () => {
-    copyToClipboard().then(() => {
-      console.log("copied to clipboard");
-    });
   };
 
   return (
     <ContainerDiv>
-      <StyledButton tabIndex={0} onClick={handleClick}>
-        {props.text}
-      </StyledButton>
+      <StyledButton type="button" onClick={handleClick}>{text}</StyledButton>
       <MessageDiv aria-live="polite">
-        {result === "success" && copiedText}
-        {result === "error" && copyTextError}
+        {result === "success" && renderText(lang.copiedText)}
+        {result === "error" && renderText(lang.copyTextError)}
       </MessageDiv>
+      {manual && (
+        <>
+          <label htmlFor="manual-copy-results">{renderText(lang.manualCopyResults || "Select and copy these results manually.")}</label>
+          <ManualCopy id="manual-copy-results" readOnly value={formatted} rows={5} onFocus={event => event.target.select()} />
+        </>
+      )}
     </ContainerDiv>
   );
-};
-
-export default CopyToClipboardButton;
+}
 
 const StyledButton = styled.button`
   border-color: #2e6da4;
@@ -114,7 +101,15 @@ const ContainerDiv = styled.div`
 const MessageDiv = styled.div`
   font-size: 1.5em;
   font-weight: bold;
-  height: 50px;
-  min-width: 200px;
+  min-height: 50px;
+  max-width: 100%;
   /* border: 1px solid #2e6da4; */
+`;
+
+const ManualCopy = styled.textarea`
+  box-sizing: border-box;
+  max-width: 100%;
+  width: 100%;
+  user-select: text;
+  font-size: 16px;
 `;

@@ -19,13 +19,15 @@ const SortingFinishedModal = () => {
   const helpModalHead = ReactHtmlParser(decodeHTML(langObj.sortingCompleteModalHead)) || "";
   const helpModalText = ReactHtmlParser(decodeHTML(langObj.sortingCompleteModalText)) || "";
 
+  const hasModalContent = Boolean(langObj.sortingCompleteModalHead?.trim() || langObj.sortingCompleteModalText?.trim());
+
   // const onOpenModal = () => setOpen(true);
   const onCloseModal = () => {
     setTriggerSortingFinishedModal(false);
   };
 
   return (
-    <Modal className="customModal" open={triggerSortingFinishedModal} onClose={onCloseModal} center>
+    <Modal className="customModal" open={triggerSortingFinishedModal && hasModalContent} onClose={onCloseModal} center>
       <ModalHeader>{helpModalHead}</ModalHeader>
       <hr />
       <ModalContent>{helpModalText}</ModalContent>

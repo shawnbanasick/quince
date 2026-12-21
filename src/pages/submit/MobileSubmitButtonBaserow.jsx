@@ -1,160 +1,67 @@
-import React, { useState, useEffect, useRef } from "react";
 import styled from "styled-components";
-// import SubmitSuccessModal from "./SubmitSuccessModal";
-// import SubmitFailureModal from "./SubmitFailureModal";
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
-import PromptUnload from "../../utilities/PromptUnload";
-import axios from "axios";
 import MobileSubmitButtonEmail from "./MobileSubmitButtonEmail";
+import useBaserowSubmission from "./useBaserowSubmission";
 
 const getLangObj = (state) => state.langObj;
-const getTransmittingData = (state) => state.transmittingData;
-const getSetTransmittingData = (state) => state.setTransmittingData;
-const getCheckInternetConnection = (state) => state.checkInternetConnection;
-const getSetCheckInternetConnection = (state) =>
-  state.setCheckInternetConnection;
 const getConfigObj = (state) => state.configObj;
-// const getSetTrigTransOKModal = (state) => state.setTriggerTransmissionOKModal;
+const getSetTransmittingData = (state) => state.setTransmittingData;
+const getSetCheckInternetConnection = (state) => state.setCheckInternetConnection;
 const getSetDisplayGoodbyeMessage = (state) => state.setDisplayGoodbyeMessage;
 const getSetDisplayBelowButtonText = (state) => state.setDisplayBelowButtonText;
 
-const SubmitResultsButton = (props) => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  let transmittingData = useStore(getTransmittingData);
+const messages = {
+  offline: ["submissionOffline", "Your device appears to be offline. Please reconnect and try again."],
+  offlineExhausted: ["submissionOfflineExhausted", "Your device still appears offline. No new upload was attempted. Please save your results using an alternative method."],
+  busy: ["submissionBusy", "The results service is busy. Please wait a moment; if the transfer button is available, try again."],
+  rejected: ["submissionRejected", "The results service rejected the upload. Please contact the researcher and save your results."],
+  uncertain: ["submissionUncertain", "We could not confirm whether your upload reached the database. Please check with the researcher before sending again to avoid duplicate results."],
+  configuration: ["submissionConfigurationError", "The submission configuration is incomplete. Please contact the researcher."],
+  storage: ["submissionStorageError", "The submission status could not be verified or saved. Please contact the researcher before sending again."],
+};
+
+export default function MobileSubmitButtonBaserow({ results, ids, setShowText }) {
+  const lang = useSettingsStore(getLangObj);
+  const config = useSettingsStore(getConfigObj);
   const setTransmittingData = useStore(getSetTransmittingData);
-  let checkInternetConnection = useStore(getCheckInternetConnection);
   const setCheckInternetConnection = useStore(getSetCheckInternetConnection);
-  const configObj = useSettingsStore(getConfigObj);
-  // const setTriggerTransmissionOKModal = useStore(getSetTrigTransOKModal);
   const setDisplayGoodbyeMessage = useStore(getSetDisplayGoodbyeMessage);
-  const checkInternetMessage =
-    ReactHtmlParser(decodeHTML(langObj.checkInternetMessage)) || "";
   const setDisplayBelowButtonText = useStore(getSetDisplayBelowButtonText);
-
-  const btnTransferText =
-    ReactHtmlParser(decodeHTML(langObj.btnTransfer)) || "";
-
-  const [failureCount, setFailureCount] = useState(0);
-  // const [buttonDisabled, setButtonDisabled] = useState(false);
-
-  // Track timers so we can clear them on unmount / re-trigger, instead of
-  // letting them fire against a component that's no longer on screen.
-  const connectionTimeoutRef = useRef(null);
-  const failureTimeoutRef = useRef(null);
-
-  // Clean up any in-flight timers if the component unmounts before they fire.
-  useEffect(() => {
-    return () => {
-      if (connectionTimeoutRef.current) {
-        clearTimeout(connectionTimeoutRef.current);
-      }
-      if (failureTimeoutRef.current) {
-        clearTimeout(failureTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (failureCount > 1) {
-      setCheckInternetConnection(false);
-    }
-  }, [failureCount, setCheckInternetConnection]);
-
-  const handleClick = (e) => {
-    e.preventDefault();
-    // setButtonDisabled(true);
-    setDisplayBelowButtonText(true);
-    // setup for client-side internet connection fail case
-    setTransmittingData(true);
-    setCheckInternetConnection(false);
-
-    const timeoutId = setTimeout(() => {
-      setTransmittingData(false);
-      setCheckInternetConnection(true);
-      setDisplayBelowButtonText(false);
-    }, 10000);
-
-    let token = configObj.baserowToken;
-    let databaseId = configObj.baserowDatabaseIdNumber;
-
-    if (token === undefined || token === null) {
-      console.log("Baserow token is not set");
-      // setButtonDisabled(false);
-      return;
-    }
-
-    if (databaseId === undefined || databaseId === null) {
-      console.log("Baserow database id is not set");
-      // setButtonDisabled(false);
-      return;
-    }
-
-    axios({
-      method: "POST",
-      url: `https://api.baserow.io/api/database/rows/table/${databaseId}/?user_field_names=true`,
-      headers: {
-        Authorization: `Token ${token}`,
-        "Content-Type": "application/json",
-      },
-      data: props.results,
-    })
-      .then(() => {
-        clearTimeout(connectionTimeoutRef.current);
-        setTransmittingData(false);
-        setCheckInternetConnection(false);
-        setDisplayGoodbyeMessage(true);
-        // setTriggerTransmissionOKModal(true);
-      })
-      .catch((error) => {
-        console.log(error);
-        clearTimeout(timeoutId);
-
-        // reset UI immediately so the button/warning reappear
-        setTransmittingData(false);
-        setCheckInternetConnection(true);
-        setDisplayBelowButtonText(false);
-
-        // increment failure count right away (no need to delay this)
-        setFailureCount((failureCount) => failureCount + 1);
-        if (failureCount + 1 >= 2) {
-          console.log("Baserow submission failed twice, showing fallback");
-          props.setShowText(false);
-        }
-      });
-  };
-
+  const { status, code, submit, payload } = useBaserowSubmission({
+    results, ids, config,
+    onSuccess: () => setDisplayGoodbyeMessage(true),
+    onStatus: ({ status, code }) => {
+      setTransmittingData(status === "submitting");
+      setCheckInternetConnection(code === "offline" && status === "error");
+      setDisplayBelowButtonText(status === "submitting");
+      if (status === "fallback" || status === "uncertain") setShowText(false);
+    },
+  });
+  const renderText = (value) => ReactHtmlParser(decodeHTML(value ?? "")) || "";
+  const message = messages[code];
+  const warning = message ? renderText(lang[message[0]] ??
+    (code === "offline" ? lang.checkInternetMessage || message[1] : message[1])) : null;
+  const canSubmit = status === "idle" || status === "error";
+  const fallback = status === "fallback" || status === "uncertain";
   return (
-    <React.Fragment>
-      <PromptUnload />
-      {/* <SubmitSuccessModal /> */}
-      {/* <SubmitFailureModal /> */}
-      {transmittingData ? (
-        <TransmittingSpin />
-      ) : failureCount < 2 ? (
-        <StyledButton
-          tabIndex="0"
-          disabled={transmittingData}
-          onClick={(e) => handleClick(e)}
-        >
-          {btnTransferText}
-        </StyledButton>
+    <>
+      {["checking", "submitting"].includes(status) ? (
+        <TransmittingSpin role="status" aria-label={lang.submissionSending || "Preparing or sending results"} />
+      ) : canSubmit ? (
+        <StyledButton type="button" onClick={submit}>{renderText(lang.btnTransfer)}</StyledButton>
       ) : null}
-      {checkInternetConnection && (
-        <WarningDiv>{checkInternetMessage}</WarningDiv>
-      )}
-      {failureCount > 1 && (
+      {warning && <WarningDiv role="alert">{warning}</WarningDiv>}
+      {fallback && (
         <DownloadEmailFallback>
-          <MobileSubmitButtonEmail results={props.results} />
+          <MobileSubmitButtonEmail results={payload} participantRandomId={ids.randomId} uncertain={status === "uncertain"} />
         </DownloadEmailFallback>
       )}
-    </React.Fragment>
+    </>
   );
-};
-export default SubmitResultsButton;
+}
 
 const StyledButton = styled.button`
   border-color: #2e6da4;
@@ -215,7 +122,6 @@ const TransmittingSpin = styled.div`
 
 const WarningDiv = styled.div`
   display: flex;
-  padding-top: 30px;
   justify-content: center;
   align-items: center;
   width: 70vw;
@@ -227,6 +133,7 @@ const WarningDiv = styled.div`
   margin-bottom: 30px;
   border-radius: 10px;
   font-weight: bold;
+  overflow-wrap: anywhere;
 `;
 
 const DownloadEmailFallback = styled.div`
@@ -242,4 +149,5 @@ const DownloadEmailFallback = styled.div`
   padding: 5px;
   border-radius: 10px;
   font-weight: bold;
+  overflow-wrap: anywhere;
 `;

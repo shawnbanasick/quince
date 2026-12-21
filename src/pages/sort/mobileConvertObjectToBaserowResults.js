@@ -22,7 +22,7 @@ const mobileConvertObjectToBaserowResults = (sortResults, sortCharacteristicsArr
     if (!Number.isSafeInteger(number) || number < 1 || seen.has(number)) {
       throw new Error(`Invalid or duplicate statement number at mobile sort position ${index + 1}.`);
     }
-    if (!Number.isFinite(sortValue) || !Number.isFinite(presortValue)) {
+    if (!Number.isSafeInteger(sortValue) || !Number.isFinite(presortValue)) {
       throw new Error(`Invalid score or presort value for statement ${number}.`);
     }
     seen.add(number);

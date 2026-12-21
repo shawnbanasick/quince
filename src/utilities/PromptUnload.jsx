@@ -1,31 +1,16 @@
-import React, { useEffect } from "react";
-import { Prompt } from "react-router-dom";
+import { useEffect } from "react";
 
-const PromptUnload = () => {
+// Keep browser refresh/tab-close protection independent of React Router.
+// Defaults match the original no-props API; route navigation remains unblocked.
+export default function PromptUnload({ enabled = true }) {
   useEffect(() => {
-    window.addEventListener("beforeunload", alertUser);
-    return () => {
-      window.removeEventListener("beforeunload", alertUser);
+    if (!enabled) return;
+    const alertUser = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
     };
-  }, []);
-
-  const alertUser = (e) => {
-    // e.preventDefault();
-    // e.returnValue = "";
-    var message = "o/";
-
-    (e || window.event).returnValue = message; //Gecko + IE
-    return message;
-  };
-
-  return (
-    <React.Fragment>
-      <Prompt
-        when={false}
-        message={() => "Are you sure you want to leave this page?"}
-      />
-    </React.Fragment>
-  );
-};
-
-export default PromptUnload;
+    window.addEventListener("beforeunload", alertUser);
+    return () => window.removeEventListener("beforeunload", alertUser);
+  }, [enabled]);
+  return null;
+}
