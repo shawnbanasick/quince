@@ -1,80 +1,61 @@
+// ** opt. 2024-12-21 **
+
 import styled from "styled-components";
 import { withRouter } from "react-router-dom";
-import useSettingsStore from "../../globalState/useSettingsStore";
-import useStore from "../../globalState/useStore";
 import getObjectValues from "lodash/values";
 
+import useSettingsStore from "../../globalState/useSettingsStore";
+import useStore from "../../globalState/useStore";
+
+import { checkPostsortNavigation } from "../postsort/mobilePostsortState";
+
 const getConfigObj = (state) => state.configObj;
-const getPresortFinished = (state) => state.presortFinished;
-const getSetTrigMobilePrePrevNavModal = (state) =>
-  state.setTriggerMobilePresortPreventNavModal;
+const getMapObj = (state) => state.mapObj;
+const getSetTrigMobilePrePrevNavModal = (state) => state.setTriggerMobilePresortPreventNavModal;
 const getCurrentPage = (state) => state.currentPage;
-const getSetCheckReqQuesCompl = (state) =>
-  state.setCheckRequiredQuestionsComplete;
-const getSetTrigSurvPrevNavModal = (state) =>
-  state.setTriggerSurveyPreventNavModal;
-const getSetShowPostsortCommentHighlighting = (state) =>
-  state.setShowPostsortCommentHighlighting;
-const getSetTriggerMobilePostsortPreventNavModal = (state) =>
-  state.setTriggerMobilePostsortPreventNavModal;
-const getSetTriggerMobileThinPreventNavModal = (state) =>
-  state.setTriggerMobileThinPreventNavModal;
+const getSetCheckReqQuesCompl = (state) => state.setCheckRequiredQuestionsComplete;
+const getSetTrigSurvPrevNavModal = (state) => state.setTriggerSurveyPreventNavModal;
+const getSetShowPostsortCommentHighlighting = (state) => state.setShowPostsortCommentHighlighting;
+const getSetTriggerMobilePostsortPreventNavModal = (state) => state.setTriggerMobilePostsortPreventNavModal;
+const getSetTriggerMobileThinPreventNavModal = (state) => state.setTriggerMobileThinPreventNavModal;
 const getHasScrolledToBottomSort = (state) => state.hasScrolledToBottomSort;
-const getSetTriggerMobileSortScrollBottomModal = (state) =>
-  state.setTriggerMobileSortScrollBottomModal;
+const getSetTriggerMobileSortScrollBottomModal = (state) => state.setTriggerMobileSortScrollBottomModal;
 const getPartId = (state) => state.partId;
 
 const MobileNextButton = (props) => {
-  let goToNextPage;
-
   // GLOBAL STATE
   const configObj = useSettingsStore(getConfigObj);
-  const presortFinished = useStore(getPresortFinished);
-  const setTriggerPresortPreventNavModal = useStore(
-    getSetTrigMobilePrePrevNavModal,
-  );
+  const mapObj = useSettingsStore(getMapObj);
+  const setTriggerPresortPreventNavModal = useStore(getSetTrigMobilePrePrevNavModal);
   const currentPage = useStore(getCurrentPage);
   const setCheckRequiredQuestionsComplete = useStore(getSetCheckReqQuesCompl);
   const setTriggerSurveyPreventNavModal = useStore(getSetTrigSurvPrevNavModal);
-  const setShowPostsortCommentHighlighting = useStore(
-    getSetShowPostsortCommentHighlighting,
-  );
-  const setTriggerMobilePostsortPreventNavModal = useStore(
-    getSetTriggerMobilePostsortPreventNavModal,
-  );
-  const setTriggerMobileThinPreventNavModal = useStore(
-    getSetTriggerMobileThinPreventNavModal,
-  );
+  const setShowPostsortCommentHighlighting = useStore(getSetShowPostsortCommentHighlighting);
+  const setTriggerMobilePostsortPreventNavModal = useStore(getSetTriggerMobilePostsortPreventNavModal);
+  const setTriggerMobileThinPreventNavModal = useStore(getSetTriggerMobileThinPreventNavModal);
   const hasScrolledToBottomSort = useStore(getHasScrolledToBottomSort);
-  const setTriggerMobileSortScrollBottomModal = useStore(
-    getSetTriggerMobileSortScrollBottomModal,
-  );
+  const setTriggerMobileSortScrollBottomModal = useStore(getSetTriggerMobileSortScrollBottomModal);
   const partId = useStore(getPartId);
-  const allowUnforcedSorts = configObj.allowUnforcedSorts;
-  const postsortCommentsRequired = configObj.postsortCommentsRequired;
 
   // PERSISTENT STATE
   const {
     history,
-    // location,
-    // match,
-    // staticContext,
+    location: _location,
+    match: _match,
+    staticContext: _staticContext,
     to,
     onClick,
+    width,
     // ⬆ filtering out props that `button` doesn’t know what to do with.
     ...rest
   } = props;
 
   const checkForNextPageConditions = () => {
-    let isPresortFinished = localStorage.getItem("m_PresortFinished");
-
     if (currentPage === "presort") {
+      const isPresortFinished = localStorage.getItem("m_PresortFinished");
       if (isPresortFinished === "true" || isPresortFinished === true) {
         setTriggerPresortPreventNavModal(false);
-        localStorage.setItem(
-          "m_PresortDisplayStatements",
-          JSON.stringify({ display: false }),
-        );
+        localStorage.setItem("m_PresortDisplayStatements", JSON.stringify({ display: false }));
         return true;
       } else {
         setTriggerPresortPreventNavModal(true);
@@ -83,7 +64,6 @@ const MobileNextButton = (props) => {
     }
 
     if (currentPage === "landing" && configObj.initialScreen === "partId") {
-      console.log(partId);
       if (partId === null || partId === undefined || partId === "") {
         return false;
       } else {
@@ -91,11 +71,7 @@ const MobileNextButton = (props) => {
       }
     }
 
-    if (
-      currentPage === "landing" &&
-      configObj.initialScreen === "partId-access"
-    ) {
-      console.log(partId);
+    if (currentPage === "landing" && configObj.initialScreen === "partId-access") {
       if (partId === null || partId === undefined || partId === "") {
         return false;
       } else {
@@ -123,30 +99,25 @@ const MobileNextButton = (props) => {
     }
 
     if (currentPage === "postsort") {
-      let minWordCountPostsortObject = JSON.parse(
-        localStorage.getItem("m_MinWordCountPostsortObject"),
-      );
-
-      let minWordCountPostsortObjectValues = Object.values(
-        minWordCountPostsortObject,
-      );
-      if (minWordCountPostsortObjectValues.includes(false)) {
-        // answers required in configObj
-        if (postsortCommentsRequired === true) {
-          setShowPostsortCommentHighlighting(true);
-          setTriggerMobilePostsortPreventNavModal(true);
-          return false;
-        }
-        return true;
-      } else {
-        return true;
+      const complete = checkPostsortNavigation(mapObj, configObj);
+      if (!complete) {
+        setShowPostsortCommentHighlighting(true);
+        setTriggerMobilePostsortPreventNavModal(true);
+        return false;
       }
+      setTriggerMobilePostsortPreventNavModal(false);
+      return true;
     }
 
     if (currentPage === "survey") {
-      let resultsSurvey = JSON.parse(localStorage.getItem("resultsSurvey"));
-      let values = getObjectValues(resultsSurvey);
-      let includesNoResponse = values.includes("no-*?*-response");
+      let resultsSurvey;
+      try {
+        resultsSurvey = JSON.parse(localStorage.getItem("resultsSurvey"));
+      } catch {
+        resultsSurvey = null;
+      }
+      const values = getObjectValues(resultsSurvey);
+      const includesNoResponse = resultsSurvey === null || values.includes("no-*?*-response");
       if (includesNoResponse) {
         // to turn on yellow color for unanswered
         setCheckRequiredQuestionsComplete(true);
@@ -164,18 +135,16 @@ const MobileNextButton = (props) => {
   return (
     <NextButton
       {...rest} // `children` is just another prop!
-      width={props.width}
+      $width={width}
+      type={rest.type ?? "button"}
       onClick={(event) => {
-        onClick && onClick(event);
-        goToNextPage = checkForNextPageConditions(
-          allowUnforcedSorts,
-          presortFinished,
-        );
-        if (goToNextPage) {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        if (checkForNextPageConditions()) {
           history.push(to);
         }
       }}
-      tabindex="0"
+      tabIndex={rest.tabIndex ?? 0}
     />
   );
 };
@@ -191,14 +160,13 @@ const NextButton = styled.button`
   padding: 0.5em;
   border-radius: 3px;
   text-decoration: none;
-  width: ${(props) => `${props.width}px;`};
+  width: ${(props) => `${props.$width ?? 80}px`};
   height: 28px;
   /* margin-right: 2vw; */
   align-items: center;
   user-select: none;
 
-  background-color: ${({ theme, active }) =>
-    active ? theme.secondary : theme.primary};
+  background-color: ${({ theme, active }) => (active ? theme.secondary : theme.primary)};
 
   /* &:hover {
     background-color: ${({ theme }) => theme.secondary};

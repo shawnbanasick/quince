@@ -1,64 +1,28 @@
-import "react-responsive-modal/styles.css";
-import { Modal } from "react-responsive-modal";
-import styled from "styled-components";
+// ** opt. 2024-12-21 **
+
 import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
+
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 
-const getLangObj = (state) => state.langObj;
-const getTriggerModal = (state) => state.triggerMobilePostsortPreventNavModal;
-const getSetTriggerModal = (state) =>
-  state.setTriggerMobilePostsortPreventNavModal;
+import decodeHTML from "../../utilities/decodeHTML";
+import MobileModal from "../../utilities/MobileModal";
 
-const PresortFinishedModal = () => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const triggerModal = useStore(getTriggerModal);
-  const setTriggerModal = useStore(getSetTriggerModal);
+const parse = (value) => ReactHtmlParser(decodeHTML(String(value ?? "")));
 
-  const ModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobilePostsortPreventNavModalHead)) ||
-    "";
-  const ModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobilePostsortPreventNavModalText)) ||
-    "";
-
-  // const onOpenModal = () => setOpen(true);
-  const onCloseModal = () => {
-    setTriggerModal(false);
-  };
+export default function MobilePostsortPreventNavModal() {
+  const langObj = useSettingsStore((state) => state.langObj);
+  const trigger = useStore((state) => state.triggerMobilePostsortPreventNavModal);
+  const setTrigger = useStore((state) => state.setTriggerMobilePostsortPreventNavModal);
 
   return (
-    <Modal
-      id="presortHelpModal"
-      className="presortCustomModal"
-      open={triggerModal}
-      onClose={onCloseModal}
-      closeOnOverlayClick={false}
-      center
-    >
-      <ModalHeader>{ModalHead}</ModalHeader>
-      <hr />
-      <ModalContent>{ModalText}</ModalContent>
-    </Modal>
+    <MobileModal
+      head={parse(langObj.mobilePostsortPreventNavModalHead)}
+      text={parse(langObj.mobilePostsortPreventNavModalText)}
+      trigger={trigger}
+      setTrigger={setTrigger}
+      showArrow={false}
+      height="auto"
+    />
   );
-};
-
-export default PresortFinishedModal;
-
-const ModalHeader = styled.div`
-  font-size: 24px;
-  line-height: 1.42;
-  padding: 10px 0px 10px 0px;
-
-  hr {
-    color: black;
-  }
-`;
-
-const ModalContent = styled.div`
-  margin-top: 15px;
-`;
-
-// react-responsive-modal-overlay
+}

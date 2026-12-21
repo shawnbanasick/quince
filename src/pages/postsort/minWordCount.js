@@ -1,23 +1,14 @@
-const minWordCount = (comment) => {
-  if (!comment) return { cjk: 0, nonCJK: 0, totalWords: 0 };
+// ** opt. 2024-12-21 **
 
-  // Unicode ranges for CJK characters
-  const cjkRegex =
-    /[\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u309F\u30A0-\u30FF\uFF66-\uFF9F]/g;
-  const cjkMatches = comment.match(cjkRegex) || [];
-
-  // remove CJK characters first so leftover space-delimited words
-  // don't double-count the same characters the regex already caught
-  const nonCJKText = comment.replace(cjkRegex, " ");
-  const nonCJKWords = nonCJKText.split(/\s+/).filter(Boolean);
-
-  const totalWords = nonCJKWords.length + cjkMatches.length;
-
-  return {
-    cjk: cjkMatches.length,
-    nonCJK: nonCJKWords.length,
-    totalWords,
-  };
+// Preserve KADE's existing convention: each Han/kana character counts as
+// one unit; other languages use whitespace-separated words.
+export const minWordCount = (comment) => {
+  const text = typeof comment === "string" ? comment.normalize("NFC") : "";
+  const cjkRegex = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu;
+  const cjk = (text.match(cjkRegex) || []).filter((char) => /[\p{L}\p{N}]/u.test(char)).length;
+  const nonCJK = text
+    .replace(cjkRegex, " ")
+    .split(/\s+/u)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+  return { cjk, nonCJK, totalWords: cjk + nonCJK };
 };
-
-export { minWordCount };

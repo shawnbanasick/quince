@@ -1,68 +1,28 @@
-import "react-responsive-modal/styles.css";
-import { Modal } from "react-responsive-modal";
-import styled from "styled-components";
+// ** opt. 2024-12-21 **
+
 import ReactHtmlParser from "html-react-parser";
 import decodeHTML from "../../utilities/decodeHTML";
+
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 
-const getLangObj = (state) => state.langObj;
-const getTriggerModal = (state) => state.triggerMobilePostsortHelpModal;
-const getSetTriggerModal = (state) => state.setTriggerMobilePostsortHelpModal;
+import MobileModal from "../../utilities/MobileModal";
 
-const MobilePostsortHelpModal = () => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const triggerModal = useStore(getTriggerModal);
-  const setTriggerModal = useStore(getSetTriggerModal);
+const parse = (value) => ReactHtmlParser(decodeHTML(String(value ?? "")));
 
-  const ModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobilePostsortHelpModalHead)) || "";
-  const ModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobilePostsortHelpModalText)) || "";
-
-  // const onOpenModal = () => setOpen(true);
-  const onCloseModal = () => {
-    setTriggerModal(false);
-  };
+export default function MobilePostsortHelpModal() {
+  const langObj = useSettingsStore((state) => state.langObj);
+  const trigger = useStore((state) => state.triggerMobilePostsortHelpModal);
+  const setTrigger = useStore((state) => state.setTriggerMobilePostsortHelpModal);
 
   return (
-    <Modal
-      id="postsortHelpModal"
-      className="postsortCustomModal"
-      open={triggerModal}
-      onClose={onCloseModal}
-      closeOnOverlayClick={false}
-      center
-    >
-      <ModalHeader>{ModalHead}</ModalHeader>
-      <hr />
-      <ModalContent>{ModalText}</ModalContent>
-    </Modal>
+    <MobileModal
+      head={parse(langObj.mobilePostsortHelpModalHead)}
+      text={parse(langObj.mobilePostsortHelpModalText)}
+      trigger={trigger}
+      setTrigger={setTrigger}
+      showArrow={false}
+      height="auto"
+    />
   );
-};
-
-export default MobilePostsortHelpModal;
-
-const ModalHeader = styled.div`
-  font-size: 24px;
-  line-height: 1.42;
-  padding: 10px 0px 10px 0px;
-  margin-top: 25px;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-
-  hr {
-    color: black;
-  }
-`;
-
-const ModalContent = styled.div`
-  margin-top: 15px;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-`;
-
-// react-responsive-modal-overlay
+}
