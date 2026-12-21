@@ -1,7 +1,5 @@
-// ** opt. 2024-12-21 **
-
-import MobileSurveyRatingMatrix from "./MobileSurveyRatingMatrix";
+import SurveyRatingMatrix from "../../utilities/survey/SurveyRatingMatrix";
 
 export default function MobileSurveyRating2Element(props) {
-  return <MobileSurveyRatingMatrix {...props} scaleSize={2} />;
+  return <SurveyRatingMatrix {...props} desktop={false} scaleSize={2} />;
 }

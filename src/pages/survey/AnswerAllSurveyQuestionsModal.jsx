@@ -1,49 +1,14 @@
-import "react-responsive-modal/styles.css";
-import { Modal } from "react-responsive-modal";
-import styled from "styled-components";
-import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
+import SurveyDesktopModal from "../../utilities/survey/SurveyDesktopModal";
 
-const getLangObj = (state) => state.langObj;
-const getTriggerModalOpen = (state) => state.triggerSurveyPreventNavModal;
-const getSetTrigSurvPrevNavModal = (state) => state.setTriggerSurveyPreventNavModal;
-
-const AnswerAllSurveyQuestionsModal = () => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const triggerModalOpen = useStore(getTriggerModalOpen);
-  const setTriggerSurveyPreventNavModal = useStore(getSetTrigSurvPrevNavModal);
-
-  const modalHead = ReactHtmlParser(decodeHTML(langObj.surveyPreventNavModalHead)) || "";
-  const modalText = ReactHtmlParser(decodeHTML(langObj.surveyPreventNavModalText)) || "";
-
-  const onCloseModal = () => {
-    setTriggerSurveyPreventNavModal(false);
-  };
-
+export default function AnswerAllSurveyQuestionsModal() {
+  const lang = useSettingsStore((state) => state.langObj);
+  const trigger = useStore((state) => state.triggerSurveyPreventNavModal);
+  const setTrigger = useStore((state) => state.setTriggerSurveyPreventNavModal);
   return (
-    <Modal className="customModal" open={triggerModalOpen} onClose={onCloseModal} center>
-      <ModalHeader>{modalHead}</ModalHeader>
-      <hr />
-      <ModalContent>{modalText}</ModalContent>
-    </Modal>
+    <SurveyDesktopModal id="survey-required-answers" open={trigger} onClose={() => setTrigger(false)}
+      head={lang?.surveyPreventNavModalHead} text={lang?.surveyPreventNavModalText}
+      fallbackHead="Please review your survey responses" />
   );
-};
-
-export default AnswerAllSurveyQuestionsModal;
-
-const ModalHeader = styled.div`
-  font-size: 24px;
-  line-height: 1.42;
-  padding: 10px 0px 10px 0px;
-
-  hr {
-    color: black;
-  }
-`;
-
-const ModalContent = styled.div`
-  margin-top: 15px;
-`;
+}

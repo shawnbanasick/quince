@@ -3,7 +3,7 @@ import { withRouter } from "react-router-dom";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 import convertObjectToResults from "../sort/convertObjectToResults";
-import getObjectValues from "lodash/values";
+import { checkSurveyNavigation, isTrue, readJSON, isRecord } from "../../utilities/surveyResultUtils";
 import PropTypes from "prop-types";
 import { getInvalidPostsortKeys } from "../../utilities/getInvalidPostsortKeys";
 import getPostsortRequiredColumns from "../../utilities/getPostsortRequiredColumns";
@@ -36,7 +36,6 @@ const getSetTriggerThinningPreventNavModal = (state) =>
 const getPartId = (state) => state.partId;
 
 const NextButton = (props) => {
-  let goToNextPage;
 
   // GLOBAL STATE
   const configObj = useSettingsStore(getConfigObj);
@@ -63,24 +62,15 @@ const NextButton = (props) => {
     getSetTriggerThinningPreventNavModal,
   );
 
-  const allowUnforcedSorts = configObj.allowUnforcedSorts;
-  const postsortCommentsRequired = configObj.postsortCommentsRequired;
+  const allowUnforcedSorts = configObj?.allowUnforcedSorts;
+  const postsortCommentsRequired = configObj?.postsortCommentsRequired;
   const partId = useStore(getPartId);
-
-  // PERSISTENT STATE
-  let sortColumns = [];
-  try {
-    sortColumns = JSON.parse(localStorage.getItem("sortColumns")) || [];
-  } catch (error) {
-    console.error("JSON parsing failed:", error.message);
-    return;
-  }
 
   const {
     history,
-    // location,
-    // match,
-    // staticContext,
+    location: _location,
+    match: _match,
+    staticContext: _staticContext,
     to = "/",
     onClick = () => {},
     // ⬆ filtering out props that `button` doesn’t know what to do with.
@@ -91,9 +81,6 @@ const NextButton = (props) => {
     allowUnforcedSorts,
     isPresortFinished,
   ) => {
-    // *** ReCalc Results ***
-    let sortResults1 = convertObjectToResults(columnStatements);
-
     if (currentPage === "presort") {
       if (isPresortFinished === false) {
         setTriggerPresortPreventNavModal(true);
@@ -103,8 +90,7 @@ const NextButton = (props) => {
       }
     }
 
-    if (currentPage === "landing" && configObj.initialScreen === "partId") {
-      console.log(partId);
+    if (currentPage === "landing" && ["partId", "partId-access"].includes(configObj?.initialScreen)) {
       if (partId === null || partId === undefined || partId === "") {
         return false;
       } else {
@@ -114,7 +100,6 @@ const NextButton = (props) => {
 
     if (currentPage === "thin") {
       if (isThinningFinished === false) {
-        console.log("thin");
         setTriggerThinningPreventNavModal(true);
         return false;
       } else {
@@ -124,12 +109,13 @@ const NextButton = (props) => {
 
     if (currentPage === "sort") {
       if (isSortingFinished === false) {
+        // Read sort state only for the sort page; survey navigation does not depend on it.
+        const sortColumns = readJSON("sortColumns", null, isRecord);
         // check to see if finished, but had sorting registration error
         if (sortColumns?.imagesList?.length === 0) {
-          if (allowUnforcedSorts === true) {
+          if (isTrue(allowUnforcedSorts)) {
             // persist results to localStorage
-            setResults(sortResults1);
-            // localStorage.setItem("resultsSort", JSON.stringify(sortResults1));
+            setResults(convertObjectToResults(columnStatements));
             setTriggerSortPreventNavModal(false);
             return true;
           } else {
@@ -139,10 +125,9 @@ const NextButton = (props) => {
               setTriggerSortOverloadedColModal(true);
               return false;
             } else {
-              setResults(sortResults1);
+              setResults(convertObjectToResults(columnStatements));
               // persist results to localStorage
-              // localStorage.setItem("resultsSort", JSON.stringify(sortResults1));
-              setTriggerSortPreventNavModal(false);
+                setTriggerSortPreventNavModal(false);
               return true;
             }
           }
@@ -153,7 +138,7 @@ const NextButton = (props) => {
         }
       } else {
         // has finished sorting
-        if (allowUnforcedSorts === true) {
+        if (isTrue(allowUnforcedSorts)) {
           // unforced ok -> allow nav
           setTriggerSortPreventNavModal(false);
           return true;
@@ -177,11 +162,14 @@ const NextButton = (props) => {
         postsortCommentsRequired === "true";
 
       if (commentsRequired) {
-        const allCommentsObj =
-          JSON.parse(localStorage.getItem("allCommentsObj")) || {};
-
-        const vCols =
-          JSON.parse(localStorage.getItem("columnStatements"))?.vCols || {};
+        const allCommentsObj = readJSON("allCommentsObj", {}, isRecord);
+        const vCols = readJSON("columnStatements", null, isRecord)?.vCols;
+        // Do not treat unavailable column data as zero required comments.
+        if (!isRecord(vCols)) {
+          setShowPostsortCommentHighlighting(true);
+          setTriggerPostsortPreventNavModal(true);
+          return false;
+        }
 
         const minWordCountRequired =
           configObj.requireMinCommentLength === true ||
@@ -193,9 +181,15 @@ const NextButton = (props) => {
           configObj,
         );
         const requiredColumnsSet = new Set(requiredColumns);
+        if (Object.entries(vCols).some(([columnDisplay, cards]) =>
+          requiredColumnsSet.has(columnDisplay) && !Array.isArray(cards))) {
+          setShowPostsortCommentHighlighting(true);
+          setTriggerPostsortPreventNavModal(true);
+          return false;
+        }
 
         const allKeys = Object.entries(vCols)
-          .filter(([columnDisplay]) => requiredColumnsSet.has(columnDisplay))
+          .filter(([columnDisplay, cards]) => requiredColumnsSet.has(columnDisplay) && Array.isArray(cards))
           .flatMap(([columnDisplay, cards]) =>
             cards.map((_, i) => `textArea-${columnDisplay}_${i + 1}`),
           );
@@ -215,17 +209,14 @@ const NextButton = (props) => {
     }
 
     if (currentPage === "survey") {
-      let resultsSurvey = JSON.parse(localStorage.getItem("resultsSurvey"));
-      let values = getObjectValues(resultsSurvey);
-      let includesNoResponse = values.includes("no-*?*-response");
-      if (includesNoResponse) {
-        // to turn on yellow color for unanswered
-        setCheckRequiredQuestionsComplete(true);
-        setTriggerSurveyPreventNavModal(true);
-        return false;
-      } else {
-        return true;
-      }
+      const settings = useSettingsStore.getState();
+      const complete = checkSurveyNavigation(
+        settings.surveyQuestionObjArray,
+        settings.configObj?.requiredAnswersObj,
+      );
+      setCheckRequiredQuestionsComplete(!complete);
+      setTriggerSurveyPreventNavModal(!complete);
+      return complete;
     }
 
     // for pages without checks
@@ -235,9 +226,11 @@ const NextButton = (props) => {
   return (
     <GoNextButton
       {...rest} // `children` is just another prop!
+      type={rest.type ?? "button"}
       onClick={(event) => {
-        onClick && onClick(event);
-        goToNextPage = checkForNextPageConditions(
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        const goToNextPage = checkForNextPageConditions(
           allowUnforcedSorts,
           presortFinished,
         );
@@ -245,7 +238,7 @@ const NextButton = (props) => {
           history.push(to);
         }
       }}
-      tabindex="0"
+      tabIndex={rest.tabIndex ?? 0}
     />
   );
 };

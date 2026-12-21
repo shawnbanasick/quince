@@ -162,3 +162,52 @@ export function ratingResult(opts, values) {
   if (!values.some((v) => v !== null)) return unanswered(opts);
   return values.map((v) => v === null ? "nr" : v).join(",");
 }
+
+// Both presentation modes call the same serializers and selection reducer.
+export function toggleChoice(selected, position, multiple) {
+  if (!multiple) return [position];
+  return selected.includes(position)
+    ? selected.filter((n) => n !== position)
+    : [...selected, position].sort((a, b) => a - b);
+}
+
+export function choiceResult(opts, draft, count, multiple, sanitize) {
+  const { selected, other } = draft;
+  if (!selected.length) return unanswered(opts);
+  if (isTrue(opts.other) && selected.includes(count)) {
+    const cleaned = other.trim() ? sanitize(other.trim()) : "";
+    return `${selected.join(",")}-${cleaned || "no input"}`;
+  }
+  return multiple ? selected.join(",") : selected[0];
+}
+
+export function textLimits(opts, multiline = false) {
+  const restricted = !multiline && isTrue(opts.restricted);
+  const raw = opts.limitLength;
+  const maxLength = !multiline && isTrue(opts.limited) && raw != null &&
+    String(raw).trim() !== "" && Number.isInteger(Number(raw)) && Number(raw) >= 0
+    ? Number(raw) : undefined;
+  return { restricted, maxLength };
+}
+
+export function filterText(text, { restricted, maxLength }) {
+  const filtered = restricted ? text.replace(/\D/g, "") : text;
+  return maxLength === undefined ? filtered : filtered.slice(0, maxLength);
+}
+
+export function textResult(opts, text, limits, sanitize) {
+  const filtered = filterText(text, limits);
+  const cleaned = filtered.trim() ? sanitize(filtered) : "";
+  return typeof cleaned === "string" && cleaned.trim() ? cleaned : unanswered(opts);
+}
+
+export function restoreSurveyDraft(opts, restore, validate, serialize) {
+  const pending = getPendingSurveyAnswer(opts);
+  if (pending && validate(pending.draft)) return pending.draft;
+  const result = getSurveyResults()?.[questionKey(opts)];
+  const saved = readJSON(DRAFT_PREFIX + questionKey(opts), null, validate);
+  // Earlier mobile drafts use this same key and format. Only trust drafts
+  // that agree with the saved export (including incomplete required matrices).
+  if (saved !== null && serialize(saved) === result) return saved;
+  return restore(result);
+}

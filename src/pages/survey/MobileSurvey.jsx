@@ -1,11 +1,8 @@
-// ** opt. 2024-12-21 **
-
 import { useEffect, useRef } from "react";
 import styled from "styled-components";
-
 import useStore from "../../globalState/useStore";
+import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
 import useSettingsStore from "../../globalState/useSettingsStore";
-
 import SurveyTextElement from "./MobileSurveyTextElement";
 import SurveyTextAreaElement from "./MobileSurveyTextAreaElement";
 import SurveyRadioElement from "./MobileSurveyRadioElement";
@@ -18,12 +15,10 @@ import SurveyRating10Element from "./MobileSurveyRating10Element";
 import SurveyLikertElement from "./MobileSurveyLikertElement";
 import SurveyInformationElement from "./MobileSurveyInformationElement";
 import HelpSymbol from "../../assets/helpSymbol.svg?react";
+import useScreenOrientation from "../../utilities/useScreenOrientation";
 import MobileModal from "../../utilities/MobileModal";
 import MobileSurveyHelpModal from "./MobileSurveyHelpModal";
-import { renderHTML, plainText } from "./MobileSurveyQuestionFrame";
-
-import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
-import useScreenOrientation from "../../utilities/useScreenOrientation";
+import { renderHTML, plainText } from "../../utilities/survey/SurveyQuestionFrame";
 import { isRecord, readJSON, questionKey } from "../../utilities/surveyResultUtils";
 
 const QUESTION_COMPONENTS = {
@@ -64,66 +59,41 @@ export default function MobileSurvey() {
     startTimeRef.current = Date.now();
     setCurrentPage("survey");
     setProgressScore(20);
-    try {
-      localStorage.setItem("currentPage", "survey");
-    } catch (error) {
-      console.error("Unable to persist survey page", error);
-    }
+    try { localStorage.setItem("currentPage", "survey"); }
+    catch (error) { console.error("Unable to persist survey page", error); }
     return () => calculateTimeOnPage(startTimeRef.current, "surveyPage", "surveyPage");
   }, [setCurrentPage, setProgressScore]);
 
-  const landscape =
-    orientation === "landscape-primary" || orientation === "landscape-secondary" || orientation === "landscape";
-  const visibleQuestions = Array.isArray(questions)
-    ? questions.filter((q) => q && Object.prototype.hasOwnProperty.call(QUESTION_COMPONENTS, q.type))
-    : [];
+  const landscape = orientation === "landscape-primary" || orientation === "landscape-secondary" || orientation === "landscape";
+  const visibleQuestions = Array.isArray(questions) ? questions.filter((q) => q && Object.prototype.hasOwnProperty.call(QUESTION_COMPONENTS, q.type)) : [];
 
   // Hide instead of unmounting the question tree while the device rotates.
   return (
     <>
-      {landscape && (
-        <OrientationDiv>
-          <h1>{renderHTML(lang?.screenOrientationText)}</h1>
-        </OrientationDiv>
-      )}
+      {landscape && <OrientationDiv><h1>{renderHTML(lang?.screenOrientationText)}</h1></OrientationDiv>}
       <MainContainer hidden={landscape}>
         <SortTitleBar $background={configObj?.headerBarColor}>
           {renderHTML(lang?.surveyHeader)}
-          <HelpButton
-            type="button"
-            aria-label={plainText(lang?.mobileSurveyHelpButtonLabel) || "Survey help"}
-            onClick={() => setTriggerHelpModal(true)}
-          >
+          <HelpButton type="button" aria-label={plainText(lang?.mobileSurveyHelpButtonLabel) || "Survey help"}
+            onClick={() => setTriggerHelpModal(true)}>
             <HelpSymbol aria-hidden="true" />
           </HelpButton>
         </SortTitleBar>
-        {!landscape && (
-          <>
-            <MobileModal
-              trigger={triggerPreventNavModal}
-              setTrigger={setTriggerPreventNavModal}
-              head={renderHTML(lang?.surveyPreventNavModalHead)}
-              text={renderHTML(lang?.surveyPreventNavModalText)}
-              showArrow={false}
-              height="150px"
-            />
-            <MobileSurveyHelpModal />
-          </>
-        )}
+        {!landscape && <>
+          <MobileModal trigger={triggerPreventNavModal} setTrigger={setTriggerPreventNavModal}
+            head={renderHTML(lang?.surveyPreventNavModalHead)} text={renderHTML(lang?.surveyPreventNavModalText)}
+            showArrow={false} height="150px" />
+          <MobileSurveyHelpModal />
+        </>}
         <Container $viewSize={safeViewSize}>
-          {visibleQuestions.length === 0 ? (
-            <NoQuestionsDiv>{renderHTML(lang?.mobileSurveyNoQuestions) || "No questions added."}</NoQuestionsDiv>
-          ) : (
+          {visibleQuestions.length === 0 ? <NoQuestionsDiv>{renderHTML(lang?.mobileSurveyNoQuestions) || "No questions added."}</NoQuestionsDiv> :
             visibleQuestions.map((question) => {
               const Component = QUESTION_COMPONENTS[question.type];
-              const opts =
-                question.type !== "information" &&
+              const opts = question.type !== "information" &&
                 configObj?.requiredAnswersObj?.[questionKey(question)] === "no-*?*-response"
-                  ? { ...question, required: true }
-                  : question;
+                ? { ...question, required: true } : question;
               return <Component key={questionKey(question)} check={check} opts={opts} />;
-            })
-          )}
+            })}
         </Container>
         <BoxSizeMessage>{renderHTML(lang?.expandViewMessage)}</BoxSizeMessage>
       </MainContainer>
@@ -164,9 +134,7 @@ const Container = styled.div`
   border: 1px solid lightgray;
   border-radius: 10px;
   color: ${({ theme }) => theme.mobileText};
-  > * {
-    flex-shrink: 0;
-  }
+  > * { flex-shrink: 0; }
 `;
 const HelpButton = styled.button`
   display: grid;
@@ -178,10 +146,7 @@ const HelpButton = styled.button`
   padding: 0;
   background: transparent;
   cursor: pointer;
-  svg {
-    width: 20px;
-    height: 20px;
-  }
+  svg { width: 20px; height: 20px; }
 `;
 const OrientationDiv = styled.div`
   display: flex;
@@ -204,7 +169,5 @@ const MainContainer = styled.div`
   flex-direction: column;
   width: 100%;
   align-items: center;
-  &[hidden] {
-    display: none;
-  }
+  &[hidden] { display: none; }
 `;

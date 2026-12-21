@@ -1,7 +1,5 @@
-// ** opt. 2024-12-21 **
-
-import MobileSurveyTextField from "./MobileSurveyTextField";
+import SurveyTextField from "../../utilities/survey/SurveyTextField";
 
 export default function MobileSurveyTextAreaElement(props) {
-  return <MobileSurveyTextField {...props} multiline={true} />;
+  return <SurveyTextField {...props} desktop={false} multiline={true} />;
 }

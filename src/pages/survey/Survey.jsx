@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import styled from "styled-components";
 import SurveyTextElement from "./SurveyTextElement";
 import SurveyTextAreaElement from "./SurveyTextAreaElement";
@@ -11,212 +11,106 @@ import SurveyRating7Element from "./SurveyRating7Element";
 import SurveyRating10Element from "./SurveyRating10Element";
 import SurveyLikertElement from "./SurveyLikertElement";
 import SurveyInformationElement from "./SurveyInformationElement";
-import { v4 as uuid } from "uuid";
 import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
 import AnswerAllSurveyQuestionsModal from "./AnswerAllSurveyQuestionsModal";
-import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
 import SurveyHelpModal from "./SurveyHelpModal";
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 import PromptUnload from "../../utilities/PromptUnload";
+import { renderHTML } from "../../utilities/survey/SurveyQuestionFrame";
+import { questionKey, REQUIRED_UNANSWERED } from "../../utilities/surveyResultUtils";
 
-const getLangObj = (state) => state.langObj;
-const getConfigObj = (state) => state.configObj;
-const getSurveyQuestionObjArray = (state) => state.surveyQuestionObjArray;
-const getRequiredAnswersObj = (state) => state.requiredAnswersObj;
-const getSetRequiredAnswersObj = (state) => state.setRequiredAnswersObj;
-const getSetCurrentPage = (state) => state.setCurrentPage;
-const getCheckReqQuesComplete = (state) => state.checkRequiredQuestionsComplete;
-const getSetDisplayNextButton = (state) => state.setDisplayNextButton;
+const QUESTION_COMPONENTS = {
+  text: SurveyTextElement,
+  textarea: SurveyTextAreaElement,
+  radio: SurveyRadioElement,
+  select: SurveyDropdownElement,
+  checkbox: SurveyCheckboxElement,
+  rating2: SurveyRating2Element,
+  rating5: SurveyRating5Element,
+  rating7: SurveyRating7Element,
+  rating10: SurveyRating10Element,
+  likert: SurveyLikertElement,
+  information: SurveyInformationElement,
+};
 
-const SurveyPage = () => {
-  // STATE
-  const configObj = useSettingsStore(getConfigObj);
-  const langObj = useSettingsStore(getLangObj);
-  const requiredAnswersObj = useSettingsStore(getRequiredAnswersObj);
-  const surveyQuestionObjArray = useSettingsStore(getSurveyQuestionObjArray);
-  const setRequiredAnswersObj = useSettingsStore(getSetRequiredAnswersObj);
-  const setCurrentPage = useStore(getSetCurrentPage);
-  const checkRequiredQuestionsComplete = useStore(getCheckReqQuesComplete);
-  const setDisplayNextButton = useStore(getSetDisplayNextButton);
-
-  const headerBarColor = configObj.headerBarColor;
-  const surveyQuestionObjects = surveyQuestionObjArray;
-
-  // setup language
-  const surveyHeader = ReactHtmlParser(decodeHTML(langObj.surveyHeader)) || "";
-
-  // set next button display
-  setDisplayNextButton(true);
-
-  useEffect(() => {
-    // reset required questions if page return
-    let keys = Object.keys(requiredAnswersObj);
-    for (let i = 0; i < keys.length; i++) {
-      requiredAnswersObj[keys[i]] = "no response";
-    }
-    setRequiredAnswersObj(requiredAnswersObj);
-  }, [setRequiredAnswersObj, requiredAnswersObj]);
-
+export default function SurveyPage() {
+  const config = useSettingsStore((state) => state.configObj);
+  const lang = useSettingsStore((state) => state.langObj);
+  const questions = useSettingsStore((state) => state.surveyQuestionObjArray);
+  const setCurrentPage = useStore((state) => state.setCurrentPage);
+  const check = useStore((state) => state.checkRequiredQuestionsComplete);
+  const setDisplayNextButton = useStore((state) => state.setDisplayNextButton);
   const startTimeRef = useRef(null);
+
+  // Landing owns session initialization; revisiting this page must not clear answers.
   useEffect(() => {
     startTimeRef.current = Date.now();
-    const setStateAsync = async () => {
-      await setCurrentPage("survey");
+    setCurrentPage("survey");
+    setDisplayNextButton(true);
+    try {
       localStorage.setItem("currentPage", "survey");
-    };
-    setStateAsync();
-    return () => {
-      calculateTimeOnPage(startTimeRef.current, "surveyPage", "surveyPage");
-    };
-  }, [setCurrentPage]);
-
-  const SurveyQuestions = () => {
-    if (!surveyQuestionObjects) {
-      return <NoQuestionsDiv>No questions added.</NoQuestionsDiv>;
-    } else {
-      const QuestionList = surveyQuestionObjects.map((object) => {
-        if (object.type === "text") {
-          return (
-            <SurveyTextElement
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "textarea") {
-          return (
-            <SurveyTextAreaElement
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "radio") {
-          return (
-            <SurveyRadioElement
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "select") {
-          return (
-            <SurveyDropdownElement
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "checkbox") {
-          return (
-            <SurveyCheckboxElement
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "rating2") {
-          return (
-            <SurveyRating2Element
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "likert") {
-          return (
-            <SurveyLikertElement
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "rating5") {
-          return (
-            <SurveyRating5Element
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "rating7") {
-          return (
-            <SurveyRating7Element
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "rating10") {
-          return (
-            <SurveyRating10Element
-              key={uuid()}
-              check={checkRequiredQuestionsComplete}
-              opts={object}
-            />
-          );
-        }
-        if (object.type === "information") {
-          return <SurveyInformationElement key={uuid()} opts={object} />;
-        }
-        return null;
-      });
-      return QuestionList;
+    } catch (error) {
+      console.error("Unable to persist survey page", error);
     }
-  };
+    return () => calculateTimeOnPage(startTimeRef.current, "surveyPage", "surveyPage");
+  }, [setCurrentPage, setDisplayNextButton]);
+
+  const visibleQuestions = Array.isArray(questions)
+    ? questions.filter((question) => question &&
+        Object.prototype.hasOwnProperty.call(QUESTION_COMPONENTS, question.type))
+    : [];
 
   return (
-    <React.Fragment>
+    <>
       <PromptUnload />
       <SurveyHelpModal />
       <AnswerAllSurveyQuestionsModal />
-      <SortTitleBar background={headerBarColor}>{surveyHeader}</SortTitleBar>
+      <SortTitleBar $background={config?.headerBarColor}>
+        {renderHTML(lang?.surveyHeader)}
+      </SortTitleBar>
       <Container>
-        <SurveyQuestions />
+        {visibleQuestions.length === 0
+          ? <NoQuestionsDiv>{renderHTML(lang?.surveyNoQuestions ?? lang?.mobileSurveyNoQuestions) || "No questions added."}</NoQuestionsDiv>
+          : visibleQuestions.map((question) => {
+              const Component = QUESTION_COMPONENTS[question.type];
+              const key = questionKey(question);
+              const opts = question.type !== "information" &&
+                config?.requiredAnswersObj?.[key] === REQUIRED_UNANSWERED
+                  ? { ...question, required: true }
+                  : question;
+              return <Component key={key} check={check} opts={opts} />;
+            })}
       </Container>
-    </React.Fragment>
+    </>
   );
-};
-
-export default SurveyPage;
+}
 
 const Container = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   padding-bottom: 150px;
-  margin-top: 50px;
 `;
-
 const SortTitleBar = styled.div`
-  width: 100vw;
-  padding-left: 1.5vw;
-  padding-right: 1.5vw;
-  padding-top: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 1.5vw;
   min-height: 50px;
-  background-color: ${(props) => props.background};
+  background-color: ${({ $background }) => $background};
   display: flex;
   justify-content: center;
   align-items: center;
   color: white;
   font-weight: bold;
   font-size: 28px;
-  position: fixed;
+  text-align: center;
+  overflow-wrap: anywhere;
+  position: sticky;
   top: 0;
-  z-index: 9999;
+  z-index: 10;
 `;
-
 const NoQuestionsDiv = styled.div`
   margin-top: 50px;
   font-size: 24px;

@@ -1,7 +1,5 @@
-// ** opt. 2024-12-21 **
-
-import MobileSurveyChoiceField from "./MobileSurveyChoiceField";
+import SurveyChoiceField from "../../utilities/survey/SurveyChoiceField";
 
 export default function MobileSurveyRadioElement(props) {
-  return <MobileSurveyChoiceField {...props} multiple={false} />;
+  return <SurveyChoiceField {...props} desktop={false} multiple={false} />;
 }
