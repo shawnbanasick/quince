@@ -1,38 +1,53 @@
-// components/SortItem.jsx
+// ** opt. 2024-12-21 **
+
 import styled from "styled-components";
-import { v4 as uuid } from "uuid";
+
 import DownArrows from "../../../assets/downArrows.svg?react";
 import UpArrows from "../../../assets/upArrows.svg?react";
 
 const SortItem = ({ item, fontSize, onCardSelected, onClickUp, onClickDown }) => {
+  const { color, value, header } = item.characteristics;
+  const selectCard = () =>
+    onCardSelected({
+      id: item.id,
+      statement: item.statement,
+      color,
+      index: item.externalIndex,
+      groupNumber: value,
+      fontSize,
+      header,
+    });
+
   return (
-    <ItemContainer key={uuid()}>
-      <DownArrowContainer id={item.id} onClick={onClickDown} color={item.characteristics.color}>
-        <DownArrows style={{ pointerEvents: "none", opacity: "0.95" }} />
+    <ItemContainer>
+      <DownArrowContainer
+        type="button"
+        aria-label="Move statement down"
+        disabled={!item.canMoveDown}
+        onClick={() => onClickDown(item.id)}
+        $color={color}
+      >
+        <DownArrows aria-hidden="true" />
       </DownArrowContainer>
 
-      <InternalDiv
-        onClick={onCardSelected}
-        id={item.id}
-        key={uuid()}
-        fontSize={fontSize}
-        color={item.selected ? "lightyellow" : item.characteristics.color}
+      <InternalButton
+        type="button"
+        aria-pressed={!!item.selected}
+        onClick={selectCard}
+        $fontSize={fontSize}
+        $color={item.selected ? "lightyellow" : color}
       >
-        <div
-          data-index={item.externalIndex}
-          data-id={item.id}
-          data-color={item.characteristics.color}
-          data-group_num={item.characteristics.value}
-          data-statement_text={item.statement}
-          data-font_size={fontSize}
-          data-header={item.characteristics.header}
-        >
-          {item.statement}
-        </div>
-      </InternalDiv>
+        <span>{item.statement}</span>
+      </InternalButton>
 
-      <UpArrowContainer id={item.id} onClick={onClickUp} color={item.characteristics.color}>
-        <UpArrows style={{ pointerEvents: "none", opacity: "0.95" }} />
+      <UpArrowContainer
+        type="button"
+        aria-label="Move statement up"
+        disabled={!item.canMoveUp}
+        onClick={() => onClickUp(item.id)}
+        $color={color}
+      >
+        <UpArrows aria-hidden="true" />
       </UpArrowContainer>
     </ItemContainer>
   );
@@ -49,51 +64,53 @@ const ItemContainer = styled.div`
   width: 96%;
 `;
 
-const InternalDiv = styled.div`
+const InternalButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: ${(props) => props.color};
-  position: relative;
-  width: 80%;
+  background-color: ${({ $color }) => $color};
+  font-family: inherit;
+  flex: 1;
+  min-width: 0;
   min-height: 10vh;
-  font-size: ${(props) => `${props.fontSize}vh`};
+  font-size: ${({ $fontSize }) => `max(12px, ${$fontSize}vh)`};
+  font-size: ${({ $fontSize }) => `max(12px, ${$fontSize}dvh)`};
   text-align: center;
-  color: ${(props) => props.theme.mobileText};
+  color: ${({ theme }) => theme.mobileText};
   border: 1px solid #36454f;
   border-radius: 8px;
   padding: 5px;
-  -webkit-transition: background-color 300ms linear;
-  -moz-transition: background-color 300ms linear;
-  -o-transition: background-color 300ms linear;
-  -ms-transition: background-color 300ms linear;
-  transition: all 300ms linear;
+  overflow-wrap: anywhere;
+  transition: background-color 300ms linear;
   user-select: none;
-`;
-
-const UpArrowContainer = styled.button`
-  display: flex;
-  width: 10vw;
-  background-color: ${(props) => props.color};
-  border-top-right-radius: 3px;
-  border-bottom-right-radius: 3px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 2vh;
-  border: 0px;
   cursor: pointer;
 `;
 
-const DownArrowContainer = styled.button`
-  width: 10vw;
-  background-color: ${(props) => props.color};
-  border-top-left-radius: 3px;
-  border-bottom-left-radius: 3px;
+const ArrowButton = styled.button`
   display: flex;
+  flex: 0 0 10vw;
+  min-width: 36px;
+  background-color: ${({ $color }) => $color};
   justify-content: center;
   align-items: center;
-  font-size: 2vh;
-  border: 0px;
+  padding: 4px;
+  border: 0;
   cursor: pointer;
+  svg {
+    pointer-events: none;
+    opacity: 0.95;
+    max-width: 100%;
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+`;
+
+const UpArrowContainer = styled(ArrowButton)`
+  border-radius: 0 3px 3px 0;
+`;
+
+const DownArrowContainer = styled(ArrowButton)`
+  border-radius: 3px 0 0 3px;
 `;

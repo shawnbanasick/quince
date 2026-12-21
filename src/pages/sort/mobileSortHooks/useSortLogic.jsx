@@ -1,219 +1,187 @@
-import { useMemo, useRef } from "react";
-import { v4 as uuid } from "uuid";
+// ** opt. 2024-12-21 **
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
 import useStore from "../../../globalState/useStore";
+
 import useLocalStorage from "../../../utilities/useLocalStorage";
 import ColumnHeader from "../mobileSortComponents/ColumnHeader";
+import {
+  configBoolean,
+  getColumnLabelOptions,
+  readStoredJSON,
+  writeStoredJSON,
+  validPattern,
+  moveStatement,
+  swapPositions,
+  numericValue,
+} from "../mobileSortUtils";
 
 const getSetTriggerMobileSortSwapModal = (state) => state.setTriggerMobileSortSwapModal;
+const getTriggerMobileSortSwapModal = (state) => state.triggerMobileSortSwapModal;
 
 export const useSortLogic = (mapObj, displayArray, configObj) => {
   const setTriggerMobileSortSwapModal = useStore(getSetTriggerMobileSortSwapModal);
-  const targetArray = useRef([]);
-  const isUnforcedSorting = configObj.allowUnforcedSorts;
+  const triggerMobileSortSwapModal = useStore(getTriggerMobileSortSwapModal);
+  const isUnforcedSorting = configBoolean(configObj?.allowUnforcedSorts, false);
 
-  // copy final thin array to sort array
-  const [sortArray1, setSortArray1] = useLocalStorage("m_SortArray1", [
-    ...JSON.parse(localStorage.getItem("m_FinalThinCols")),
-  ]);
+  // Copy before reversing. Never change the shared map configuration.
+  const columns = useMemo(
+    () =>
+      (mapObj?.qSortHeaderNumbers ?? [])
+        .map((value, index) => ({
+          value: Number(value) > 0 ? `+${Number(value)}` : String(value),
+          rawValue: value,
+          color: mapObj?.columnHeadersColorsArray?.[index],
+          header: mapObj?.colTextLabelsArray?.[index],
+          emoji: displayArray[index],
+        }))
+        .reverse(),
+    [mapObj, displayArray],
+  );
 
-  const [unforcedPattern, setUnforcedPattern] = useLocalStorage("m_UnforcedPattern", [
-    ...mapObj.qSortPattern.reverse().map((x) => +x),
-  ]);
-
+  const defaultPattern = useMemo(() => [...(mapObj?.qSortPattern ?? [])].reverse().map(numericValue), [mapObj]);
+  const initialSort = useMemo(() => {
+    const saved = readStoredJSON("m_FinalThinCols", []);
+    return Array.isArray(saved) ? saved : [];
+  }, []);
+  const [storedSort, setSortArray1] = useLocalStorage("m_SortArray1", initialSort);
+  const [unforcedPattern, setUnforcedPattern] = useLocalStorage("m_UnforcedPattern", defaultPattern);
+  const rawSort = Array.isArray(storedSort) ? storedSort : initialSort;
   const sortingPattern = useMemo(() => {
-    if (isUnforcedSorting) {
-      return [...unforcedPattern];
-    } else {
-      return [...mapObj.qSortPattern].reverse().map((x) => +x);
-    }
-  }, [isUnforcedSorting, unforcedPattern, mapObj]);
+    if (!isUnforcedSorting) return defaultPattern;
+    // Missing/unreadable saved values can fall back to the original pattern.
+    // Do not silently reinterpret a structurally invalid saved array.
+    return Array.isArray(unforcedPattern) ? unforcedPattern.map(numericValue) : defaultPattern;
+  }, [isUnforcedSorting, unforcedPattern, defaultPattern]);
 
-  // calculate mobile column sizes aftere setSortArray runs
+  const hasValidSort =
+    rawSort.length > 0 &&
+    validPattern(sortingPattern, columns.length, rawSort.length) &&
+    columns.every((column) => Number.isFinite(numericValue(column.rawValue))) &&
+    new Set(columns.map((column) => numericValue(column.rawValue))).size === columns.length &&
+    rawSort.every((item) => item && item.id != null) &&
+    new Set(rawSort.map((item) => item?.id)).size === rawSort.length;
+
+  // Selection belongs to the UI, not to the persisted research data.
+  const [targetArray, setTargetArray] = useState([]);
+  const selectionRef = useRef([]);
+  const updateSelection = useCallback((next) => {
+    selectionRef.current = next;
+    setTargetArray(next);
+  }, []);
+  const clearSelected = useCallback(() => {
+    updateSelection([]);
+  }, [updateSelection]);
+
+  // External modal dismissal must release the selection lock too.
+  const previousOpen = useRef(false);
+  useEffect(() => {
+    if (previousOpen.current && !triggerMobileSortSwapModal) clearSelected();
+    previousOpen.current = triggerMobileSortSwapModal;
+  }, [triggerMobileSortSwapModal, clearSelected]);
+
+  const sortArray1 = useMemo(() => {
+    const selectedIds = new Set(targetArray.map((card) => card.id));
+    return rawSort.map((item) => (item ? { ...item, selected: selectedIds.has(item.id) } : item));
+  }, [rawSort, targetArray]);
+
   const partitionArray = useMemo(() => {
-    const lengths = [...sortingPattern];
-    const result = [];
-    let index = 0;
-    let tempArray = [...sortArray1];
-    // for (const length of lengths) {
-    lengths.forEach((length) => {
-      result.push(tempArray.slice(index, index + length));
-      index += length;
+    if (!hasValidSort) return [];
+    let offset = 0;
+    return sortingPattern.map((length) => {
+      const items = sortArray1.slice(offset, offset + length);
+      offset += length;
+      return items;
     });
-    return result;
-  }, [sortingPattern, sortArray1]);
-
-  const valuesArraySource = useMemo(() => {
-    let array3 = [...mapObj.qSortHeaderNumbers].reverse();
-    array3 = array3.map((item) => {
-      if (item > 0) {
-        return `+${item}`;
-      }
-      return item;
-    });
-    return array3;
-  }, [mapObj]);
+  }, [hasValidSort, sortingPattern, sortArray1]);
 
   const characteristicsArray = useMemo(() => {
-    const colorArraySource = [...mapObj.columnHeadersColorsArray].reverse();
-    const headersText = [...mapObj.colTextLabelsArray].reverse();
-    const qSortPattern = [...sortingPattern];
-    const tempArray = [];
+    if (!hasValidSort) return [];
+    return sortingPattern.flatMap((length, index) =>
+      Array.from({ length }, () => ({
+        color: columns[index].color,
+        value: columns[index].value,
+        header: columns[index].header,
+      })),
+    );
+  }, [hasValidSort, sortingPattern, columns]);
 
-    qSortPattern.forEach((item, index) => {
-      const tempObj = {};
-      for (let i = 0; i < item; i++) {
-        tempObj.color = colorArraySource[index];
-        tempObj.value = valuesArraySource[index];
-        tempObj.header = headersText[index];
-        tempArray.push({ ...tempObj });
-      }
-    });
-    localStorage.setItem("m_SortCharacteristicsArray", JSON.stringify(tempArray));
-    return tempArray;
-  }, [mapObj, valuesArraySource, sortingPattern]);
+  // Persist only the derived values, outside render. Keep the existing key.
+  useEffect(() => {
+    writeStoredJSON("m_SortCharacteristicsArray", characteristicsArray);
+  }, [characteristicsArray]);
 
   const mobileColHeaders = useMemo(() => {
-    const qSortHeaderNumbers = [...mapObj.qSortHeaderNumbers];
-    const columnHeadersColorsArray = [...mapObj.columnHeadersColorsArray];
-    const textHeaders = [...mapObj.colTextLabelsArray];
-
-    const shouldDisplayNums =
-      mapObj.useColLabelNums?.[0] !== false && mapObj.useColLabelNums?.[0] !== "false";
-    const shouldDisplayText =
-      mapObj.useColLabelText?.[0] !== false && mapObj.useColLabelText?.[0] !== "false";
-    const shouldDisplayEmojis =
-      mapObj.useColLabelEmoji?.[0] !== false && mapObj.useColLabelEmoji?.[0] !== "false";
-
-    const headers = qSortHeaderNumbers.map((value, index) => (
+    const visibility = getColumnLabelOptions(mapObj);
+    return columns.map((column, index) => (
       <ColumnHeader
-        key={uuid()}
-        color={columnHeadersColorsArray[index]}
-        shouldDisplayEmojis={shouldDisplayEmojis}
-        shouldDisplayNums={shouldDisplayNums}
-        shouldDisplayText={shouldDisplayText}
-        emoji={displayArray[index]}
-        value={value}
-        textHeader={textHeaders[index]}
+        key={`${column.rawValue}-${index}`}
+        color={column.color}
+        {...visibility}
+        emoji={column.emoji}
+        value={column.rawValue}
+        textHeader={column.header}
       />
     ));
+  }, [columns, mapObj]);
 
-    return headers.reverse();
-  }, [mapObj, displayArray]);
+  // SortItem passes explicit data, never DOM event targets or dataset strings.
+  const handleCardSelected = (card) => {
+    if (
+      !hasValidSort ||
+      triggerMobileSortSwapModal ||
+      selectionRef.current.length >= 2 ||
+      !card ||
+      !Number.isInteger(card.index) ||
+      rawSort[card.index]?.id !== card.id
+    )
+      return;
 
-  const handleCardSelected = (e) => {
-    try {
-      if (targetArray.length === 2 || e.target.dataset.id === undefined) {
-        return;
-      }
-
-      // Toggle selected state
-      sortArray1.forEach((item) => {
-        if (item.id === e.target.dataset.id) {
-          item.selected = !item.selected;
-        }
-      });
-      setSortArray1([...sortArray1]);
-
-      // Check if the card is already selected
-      if (targetArray.current[0]?.id === e.target.dataset.id) {
-        targetArray.current = [];
-        return;
-      }
-
-      // Push data to targetArray
-      let tempObj = {
-        id: e.target.dataset.id,
-        statement: e.target.dataset.statement_text,
-        color: e.target.dataset.color,
-        index: e.target.dataset.index,
-        groupNumber: e.target.dataset.group_num,
-        fontSize: e.target.dataset.font_size,
-        header: e.target.dataset.header,
-      };
-      targetArray.current = [...targetArray.current, tempObj];
-
-      // trigger MODAL if two cards are selected
-      if (targetArray.current.length >= 2) {
-        setTriggerMobileSortSwapModal(true);
-      }
-    } catch (error) {
-      console.error(error);
+    const previous = selectionRef.current;
+    if (previous.some((selected) => selected.id === card.id)) {
+      updateSelection([]);
+      return;
     }
+    const next = [...previous, card];
+    updateSelection(next);
+    if (next.length === 2) setTriggerMobileSortSwapModal(true);
   };
 
   const handleStatementSwap = (index0, index1) => {
-    [sortArray1[index0], sortArray1[index1]] = [sortArray1[index1], sortArray1[index0]];
-    setSortArray1([...sortArray1]);
+    if (!hasValidSort || selectionRef.current.length !== 2) return false;
+    const first = selectionRef.current.find((card) => card.index === index0);
+    const second = selectionRef.current.find((card) => card.index === index1);
+    if (!first || !second || rawSort[index0]?.id !== first.id || rawSort[index1]?.id !== second.id) return false;
+    const next = swapPositions(rawSort, index0, index1);
+    if (!next) return false;
+    setSortArray1(next);
+    return true;
   };
 
-  const clearSelected = () => {
-    sortArray1.forEach((item) => {
-      item.selected = false;
-    });
-    setSortArray1([...sortArray1]);
-    targetArray.current = [];
-  };
-
-  const handleOnClickUp = (e) => {
-    let clickedItemIndex = sortArray1.findIndex((item) => item.id === e.target.id);
-    if (clickedItemIndex === 0) {
-      return; // Element is already at the start
-    }
-    const arrayIndexValue = partitionArray.findIndex((innerArray) => {
-      return innerArray.some((obj) => obj.id === e.target.id);
-    });
-    const statementIndexValue = partitionArray[arrayIndexValue].findIndex(
-      (item) => item.id === e.target.id,
-    );
-    if (isUnforcedSorting && statementIndexValue === 0) {
-      unforcedPattern[arrayIndexValue - 1] = unforcedPattern[arrayIndexValue - 1] + 1;
-      unforcedPattern[arrayIndexValue] = unforcedPattern[arrayIndexValue] - 1;
-      setUnforcedPattern([...unforcedPattern]);
-    } else {
-      // forced sorts = swap position
-      const temp = sortArray1[clickedItemIndex];
-      sortArray1[clickedItemIndex] = sortArray1[clickedItemIndex - 1];
-      sortArray1[clickedItemIndex - 1] = temp;
-    }
-    setSortArray1([...sortArray1]);
-  };
-
-  const handleOnClickDown = (e) => {
-    let clickedItemIndex = sortArray1.findIndex((item) => item.id === e.target.id);
-    // early return if at bottom of list
-    if (clickedItemIndex >= sortArray1.length - 1) {
-      return; // Element is already at the end
-    }
-    const arrayIndexValue = partitionArray.findIndex((innerArray) => {
-      return innerArray.some((obj) => obj.id === e.target.id);
-    });
-    const statementIndexValue = partitionArray[arrayIndexValue].findIndex(
-      (item) => item.id === e.target.id,
-    );
-    if (isUnforcedSorting && statementIndexValue === partitionArray[arrayIndexValue].length - 1) {
-      unforcedPattern[arrayIndexValue + 1] = unforcedPattern[arrayIndexValue + 1] + 1;
-      unforcedPattern[arrayIndexValue] = unforcedPattern[arrayIndexValue] - 1;
-      setUnforcedPattern([...unforcedPattern]);
-    } else {
-      // forced sorts = swap positions
-      const temp = sortArray1[clickedItemIndex];
-      sortArray1[clickedItemIndex] = sortArray1[clickedItemIndex + 1];
-      sortArray1[clickedItemIndex + 1] = temp;
-    }
-    setSortArray1([...sortArray1]);
+  const move = (id, direction) => {
+    if (!hasValidSort || triggerMobileSortSwapModal || selectionRef.current.length === 2) return;
+    const result = moveStatement(rawSort, sortingPattern, id, direction, isUnforcedSorting);
+    if (!result) return;
+    // A move invalidates positional selections. Prevent stale swap previews.
+    clearSelected();
+    if (result.items !== rawSort) setSortArray1(result.items);
+    if (result.pattern !== sortingPattern) setUnforcedPattern(result.pattern);
   };
 
   return {
     sortArray1,
-    // setSortArray1,
     targetArray,
     partitionArray,
     characteristicsArray,
     mobileColHeaders,
+    columnColors: columns.map((column) => column.color),
+    hasValidSort,
+    isUnforcedSorting,
     handleCardSelected,
     handleStatementSwap,
     clearSelected,
-    handleOnClickUp,
-    handleOnClickDown,
+    handleOnClickUp: (id) => move(id, -1),
+    handleOnClickDown: (id) => move(id, 1),
   };
 };

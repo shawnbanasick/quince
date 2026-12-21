@@ -1,13 +1,18 @@
-// components/SortStatementsContainer.jsx
+// ** opt. 2024-12-21 **
+
+import { useCallback, useEffect, useRef } from "react";
 import styled from "styled-components";
-import { v4 as uuid } from "uuid";
+
 import SortColumn from "./SortColumn";
+import { positiveSize } from "../mobileSortUtils";
 
 const SortStatementsContainer = ({
   partitionArray,
   characteristicsArray,
   mobileColHeaders,
-  // sortArray1,
+  columnColors,
+  totalItems,
+  isUnforcedSorting,
   mobileSortFontSize,
   mobileSortViewSize,
   persistedMobileSortFontSize,
@@ -17,44 +22,67 @@ const SortStatementsContainer = ({
   onClickDown,
   onScroll,
 }) => {
-  let sortArray = [];
-  let externalIndex = -1;
+  const scrollRef = useRef(null);
+  const contentRef = useRef(null);
+  const fontSize = positiveSize(persistedMobileSortFontSize, positiveSize(mobileSortFontSize, 2.5));
+  const viewSize = positiveSize(persistedMobileSortViewSize, positiveSize(mobileSortViewSize, 65));
 
-  (partitionArray || []).map((subArray, index) => {
-    const columnItems = (subArray || []).map((item) => {
-      externalIndex++;
-      return {
-        ...item,
-        externalIndex,
-        characteristics: characteristicsArray[externalIndex],
-      };
-    });
+  const checkScroll = useCallback(() => {
+    if (scrollRef.current) onScroll?.(scrollRef.current);
+  }, [onScroll]);
 
-    sortArray.push(
-      <SortColumn
-        key={uuid()}
-        items={columnItems}
-        header={mobileColHeaders[index]}
-        color={characteristicsArray[externalIndex]?.color}
-        mobileSortFontSize={mobileSortFontSize}
-        persistedMobileSortFontSize={persistedMobileSortFontSize}
-        onCardSelected={onCardSelected}
-        onClickUp={onClickUp}
-        onClickDown={onClickDown}
-      />,
-    );
-  });
+  useEffect(() => {
+    checkScroll();
+    // Observe both the viewport and content, including wrapping text and
+    // columns becoming empty after an unforced move.
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(checkScroll) : null;
+    if (scrollRef.current) observer?.observe(scrollRef.current);
+    if (contentRef.current) observer?.observe(contentRef.current);
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  useEffect(() => {
+    checkScroll();
+  }, [checkScroll, partitionArray, fontSize, viewSize]);
+
+  let externalIndex = 0;
+  const columnCount = partitionArray.length;
 
   return (
-    <Container
-      onScroll={onScroll}
-      viewSize={
-        mobileSortViewSize === +persistedMobileSortViewSize
-          ? mobileSortViewSize
-          : persistedMobileSortViewSize
-      }
-    >
-      {sortArray}
+    <Container ref={scrollRef} onScroll={checkScroll} $viewSize={viewSize}>
+      <Content ref={contentRef}>
+        {partitionArray.map((subArray, columnIndex) => {
+          const items = subArray.map((item, itemIndex) => {
+            const index = externalIndex++;
+            return {
+              ...item,
+              externalIndex: index,
+              characteristics: characteristicsArray[index],
+              canMoveUp: isUnforcedSorting ? itemIndex > 0 || columnIndex > 0 : index > 0,
+              canMoveDown: isUnforcedSorting
+                ? itemIndex < subArray.length - 1 || columnIndex < columnCount - 1
+                : index < totalItems - 1,
+            };
+          });
+
+          return (
+            <SortColumn
+              key={columnIndex}
+              items={items}
+              header={mobileColHeaders[columnIndex]}
+              color={columnColors[columnIndex]}
+              fontSize={fontSize}
+              onCardSelected={onCardSelected}
+              onClickUp={onClickUp}
+              onClickDown={onClickDown}
+            />
+          );
+        })}
+      </Content>
     </Container>
   );
 };
@@ -62,20 +90,22 @@ const SortStatementsContainer = ({
 export default SortStatementsContainer;
 
 const Container = styled.div`
-  display: flex;
-  align-self: top;
-  justify-self: center;
-  margin-top: 10px;
-  margin-bottom: 20px;
-  flex-direction: row;
-  flex-wrap: wrap;
   width: 96vw;
-  height: ${(props) => `${props.viewSize}vh`};
-  align-items: center;
-  gap: 15px;
-  justify-content: space-between;
+  height: ${({ $viewSize }) => `${$viewSize}vh`};
+  height: ${({ $viewSize }) => `${$viewSize}dvh`};
+  min-height: 0;
+  margin: 10px 0 20px;
   border-radius: 3px;
   text-align: center;
-  overflow-x: none;
+  overflow-x: hidden;
   overflow-y: auto;
+`;
+
+const Content = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
 `;

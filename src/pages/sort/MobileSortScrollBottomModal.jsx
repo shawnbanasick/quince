@@ -1,35 +1,35 @@
+// ** opt. 2024-12-21 **
+
 import "react-responsive-modal/styles.css";
 import { Modal } from "react-responsive-modal";
 import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
+
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 
+import decodeHTML from "../../utilities/decodeHTML";
+
 const getLangObj = (state) => state.langObj;
 const getTriggerModal = (state) => state.triggerMobileSortScrollBottomModal;
-const getSetTriggerModal = (state) =>
-  state.setTriggerMobileSortScrollBottomModal;
+const getSetTriggerModal = (state) => state.setTriggerMobileSortScrollBottomModal;
 
-const MobileSortHelpModal = () => {
+const MobileSortScrollBottomModal = () => {
   // STATE
   const langObj = useSettingsStore(getLangObj);
   const triggerModal = useStore(getTriggerModal);
   const setTriggerModal = useStore(getSetTriggerModal);
 
-  const ModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobileSortScrollBottomModalHead)) || "";
-  const ModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobileSortScrollBottomModalText)) || "";
+  const ModalHead = ReactHtmlParser(decodeHTML(String(langObj?.mobileSortScrollBottomModalHead ?? "")) ?? "") || "";
+  const ModalText = ReactHtmlParser(decodeHTML(String(langObj?.mobileSortScrollBottomModalText ?? "")) ?? "") || "";
 
-  // const onOpenModal = () => setOpen(true);
   const onCloseModal = () => {
     setTriggerModal(false);
   };
 
   return (
     <Modal
-      id="sortHelpModal"
+      id="sortScrollBottomModal"
       className="sortCustomModal"
       open={triggerModal}
       onClose={onCloseModal}
@@ -43,7 +43,7 @@ const MobileSortHelpModal = () => {
   );
 };
 
-export default MobileSortHelpModal;
+export default MobileSortScrollBottomModal;
 
 const ModalHeader = styled.div`
   font-size: 24px;

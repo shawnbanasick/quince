@@ -1,10 +1,14 @@
+// ** opt. 2024-12-21 **
+
 import "react-responsive-modal/styles.css";
 import { Modal } from "react-responsive-modal";
 import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
+
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
+
+import decodeHTML from "../../utilities/decodeHTML";
 
 const getLangObj = (state) => state.langObj;
 const getTriggerModal = (state) => state.triggerMobileSortHelpModal;
@@ -16,10 +20,8 @@ const MobileSortHelpModal = () => {
   const triggerModal = useStore(getTriggerModal);
   const setTriggerModal = useStore(getSetTriggerModal);
 
-  const ModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobileSortHelpModalHead)) || "";
-  const ModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobileSortHelpModalText)) || "";
+  const ModalHead = ReactHtmlParser(decodeHTML(String(langObj?.mobileSortHelpModalHead ?? "")) ?? "") || "";
+  const ModalText = ReactHtmlParser(decodeHTML(String(langObj?.mobileSortHelpModalText ?? "")) ?? "") || "";
 
   const onCloseModal = () => {
     setTriggerModal(false);

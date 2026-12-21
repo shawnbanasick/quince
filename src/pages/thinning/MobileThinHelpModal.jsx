@@ -3,18 +3,19 @@ import "react-responsive-modal/styles.css";
 import { Modal } from "react-responsive-modal";
 import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
-import useSettingsStore from "../../globalState/useSettingsStore";
-import useStore from "../../globalState/useStore";
-import PulsingDownTriangle from "./PulsingDownTriangle";
 import debounce from "lodash/debounce";
 
-// import useLocalStorage from "../../utilities/useLocalStorage";
+import useStore from "../../globalState/useStore";
+import useSettingsStore from "../../globalState/useSettingsStore";
+
+import PulsingDownTriangle from "./PulsingDownTriangle";
+import decodeHTML from "../../utilities/decodeHTML";
 
 const getLangObj = (state) => state.langObj;
 const getTriggerModal = (state) => state.triggerMobileThinHelpModal;
 const getSetTriggerModal = (state) => state.setTriggerMobileThinHelpModal;
-const getSetTriggerMobileThinGuidanceModal = (state) => state.setTriggerMobileThinGuidanceModal;
+const getSetTriggerMobileThinGuidanceModal = (state) =>
+  state.setTriggerMobileThinGuidanceModal;
 const getHasScrolledToBottom = (state) => state.m_hasScrolledBottom;
 const getSetHasScrolledToBottom = (state) => state.setM_hasScrolledBottom;
 
@@ -23,15 +24,13 @@ const MobileThinHelpModal = (props) => {
   const langObj = useSettingsStore(getLangObj);
   const triggerModal = useStore(getTriggerModal);
   const setTriggerModal = useStore(getSetTriggerModal);
-  const setTriggerMobileThinGuidanceModal = useStore(getSetTriggerMobileThinGuidanceModal);
+  const setTriggerMobileThinGuidanceModal = useStore(
+    getSetTriggerMobileThinGuidanceModal,
+  );
   const setHasScrolledToBottom = useStore(getSetHasScrolledToBottom);
   const hasScrolledToBottom = useStore(getHasScrolledToBottom);
   let threshold = 50;
 
-  // const [hasDisplayed, setHasDisplayed] = useLocalStorage(
-  //   "m_HasDisplayedFirstThinModal",
-  //   false
-  // );
   const handleScroll = useCallback(
     debounce((event) => {
       const target = event.target;
@@ -43,11 +42,13 @@ const MobileThinHelpModal = (props) => {
         setHasScrolledToBottom(true);
       }
     }, 100), // Debounce delay in milliseconds
-    [setHasScrolledToBottom, threshold]
+    [setHasScrolledToBottom, threshold],
   );
 
-  const ModalHead = ReactHtmlParser(decodeHTML(langObj.mobileThinHelpModalHead)) || "";
-  const ModalText = ReactHtmlParser(decodeHTML(langObj.mobileThinHelpModalText)) || "";
+  const ModalHead =
+    ReactHtmlParser(decodeHTML(langObj.mobileThinHelpModalHead)) || "";
+  const ModalText =
+    ReactHtmlParser(decodeHTML(langObj.mobileThinHelpModalText)) || "";
 
   // const onOpenModal = () => setOpen(true);
   const onCloseModal = () => {
@@ -74,7 +75,10 @@ const MobileThinHelpModal = (props) => {
       <hr />
       <ModalContent onScroll={handleScroll}>{ModalText}</ModalContent>
       <OverlayTriangle>
-        <PulsingDownTriangle atBottom={hasScrolledToBottom} showArrow={props.showArrow} />
+        <PulsingDownTriangle
+          atBottom={hasScrolledToBottom}
+          showArrow={props.showArrow}
+        />
       </OverlayTriangle>
     </Modal>
   );

@@ -1,12 +1,12 @@
+// ** opt. 2024-12-21 **
+
 import { useEffect, useRef, useCallback } from "react";
 import styled from "styled-components";
+
 import useStore from "../../globalState/useStore";
-import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
 import useSettingsStore from "../../globalState/useSettingsStore";
+
 import MobileSortSwapModal from "./MobileSortSwapModal";
-import useScreenOrientation from "../../utilities/useScreenOrientation";
-import debounce from "lodash/debounce";
-import MobileModal from "../../utilities/MobileModal";
 import SortTitleBar from "./mobileSortComponents/SortTitleBar";
 import SortStatementsContainer from "./mobileSortComponents/SortStatementContainer";
 import OrientationMessage from "./mobileSortComponents/OrientationMessage";
@@ -15,6 +15,11 @@ import { useEmojiArrays } from "./mobileSortHooks/useEmojiArrays";
 import { useSortLogic } from "./mobileSortHooks/useSortLogic";
 import { useTextLocalization } from "./mobileSortHooks/useTextLocalization";
 
+import MobileModal from "../../utilities/MobileModal";
+import useScreenOrientation from "../../utilities/useScreenOrientation";
+import { readStoredJSON, positiveSize } from "./mobileSortUtils";
+import calculateTimeOnPage from "../../utilities/calculateTimeOnPage";
+
 // Store selectors
 const getSetCurrentPage = (state) => state.setCurrentPage;
 const getSetProgressScore = (state) => state.setProgressScore;
@@ -22,9 +27,8 @@ const getMapObj = (state) => state.mapObj;
 const getConfigObj = (state) => state.configObj;
 const getMobileSortFontSize = (state) => state.mobileSortFontSize;
 const getMobileSortViewSize = (state) => state.mobileSortViewSize;
-// const getSetTriggerMobileSortSwapModal = (state) => state.setTriggerMobileSortSwapModal;
+const getSetTriggerMobileSortSwapModal = (state) => state.setTriggerMobileSortSwapModal;
 const getLangObj = (state) => state.langObj;
-const getSetTriggerMobileSortHelpModal = (state) => state.setTriggerMobileSortHelpModal;
 const getSetHasScrolledToBottomSort = (state) => state.setHasScrolledToBottomSort;
 const getTriggerHelpModal = (state) => state.triggerMobileSortHelpModal;
 const getSetTriggerHelpModal = (state) => state.setTriggerMobileSortHelpModal;
@@ -39,8 +43,7 @@ const MobileSort = () => {
   const configObj = useSettingsStore(getConfigObj);
   const mobileSortFontSize = useStore(getMobileSortFontSize);
   const mobileSortViewSize = useStore(getMobileSortViewSize);
-  // const setTriggerMobileSortSwapModal = useStore(getSetTriggerMobileSortSwapModal);
-  const setTriggerMobileSortHelpModal = useStore(getSetTriggerMobileSortHelpModal);
+  const setTriggerMobileSortSwapModal = useStore(getSetTriggerMobileSortSwapModal);
   const setHasScrolledToBottomSort = useStore(getSetHasScrolledToBottomSort);
   const triggerHelpModal = useStore(getTriggerHelpModal);
   const setTriggerHelpModal = useStore(getSetTriggerHelpModal);
@@ -55,11 +58,13 @@ const MobileSort = () => {
 
   const {
     sortArray1,
-    // setSortArray1,
     targetArray,
     partitionArray,
     characteristicsArray,
     mobileColHeaders,
+    columnColors,
+    hasValidSort,
+    isUnforcedSorting,
     handleCardSelected,
     handleStatementSwap,
     clearSelected,
@@ -67,47 +72,57 @@ const MobileSort = () => {
     handleOnClickDown,
   } = useSortLogic(mapObj, displayArray, configObj);
 
-  const persistedMobileSortFontSize = JSON.parse(localStorage.getItem("m_FontSizeObject")).sort;
-  const persistedMobileSortViewSize = JSON.parse(localStorage.getItem("m_ViewSizeObject")).sort;
+  // Preserve stored participant preferences; fall back to the live store.
+  const persistedMobileSortFontSize = positiveSize(
+    readStoredJSON("m_FontSizeObject", {})?.sort,
+    positiveSize(mobileSortFontSize, 2.5),
+  );
+  const persistedMobileSortViewSize = positiveSize(
+    readStoredJSON("m_ViewSizeObject", {})?.sort,
+    positiveSize(mobileSortViewSize, 65),
+  );
 
-  // Page initialization
   const startTimeRef = useRef(null);
   useEffect(() => {
     startTimeRef.current = Date.now();
-    const setStateAsync = async () => {
-      await setCurrentPage("sort");
+    setCurrentPage("sort");
+    try {
       localStorage.setItem("currentPage", "sort");
-      await setProgressScore(20);
-    };
-    setStateAsync();
+    } catch (error) {
+      console.error("Unable to save the current page", error);
+    }
+    setProgressScore(20);
     return () => {
       calculateTimeOnPage(startTimeRef.current, "sortPage", "sortPage");
     };
   }, [setCurrentPage, setProgressScore]);
 
-  // Event handlers
-  const triggerHelp = () => {
-    setTriggerMobileSortHelpModal(true);
-  };
+  const triggerHelp = () => setTriggerHelpModal(true);
 
+  // The comparison is inexpensive; no debounced or stale events are needed.
+  // The child also calls this on initial layout and size/content changes.
+  const hasReachedBottomRef = useRef(false);
   const handleScroll = useCallback(
-    debounce((event) => {
-      const target = event.target;
-      const scrollTop = target.scrollTop;
-      const scrollHeight = target.scrollHeight;
-      const clientHeight = target.clientHeight;
-      const distanceFromBottom = scrollHeight - (scrollTop + clientHeight);
-      const threshold = 100;
-
-      if (distanceFromBottom <= threshold) {
+    (container) => {
+      if (!hasValidSort || !container || container.clientHeight <= 0 || hasReachedBottomRef.current) return;
+      const distance = container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (distance <= 2) {
+        hasReachedBottomRef.current = true;
         setHasScrolledToBottomSort(true);
       }
-    }, 100),
-    [setHasScrolledToBottomSort],
+    },
+    [hasValidSort, setHasScrolledToBottomSort],
   );
 
-  // Early return for landscape orientation
-  if (screenOrientation === "landscape-primary") {
+  const isLandscape = screenOrientation?.startsWith("landscape");
+  useEffect(() => {
+    if (isLandscape) {
+      setTriggerMobileSortSwapModal(false);
+      clearSelected();
+    }
+  }, [isLandscape, setTriggerMobileSortSwapModal, clearSelected]);
+
+  if (isLandscape) {
     return <OrientationMessage text={textLocalization.screenOrientationText} />;
   }
 
@@ -139,15 +154,18 @@ const MobileSort = () => {
 
       <MobileSortSwapModal
         clearSelected={clearSelected}
-        targetArray={targetArray.current}
+        targetArray={targetArray}
         handleStatementSwap={handleStatementSwap}
       />
 
+      {!hasValidSort && <p role="alert">Unable to load the sorting data. Please contact the study administrator.</p>}
       <SortStatementsContainer
         partitionArray={partitionArray}
         characteristicsArray={characteristicsArray}
         mobileColHeaders={mobileColHeaders}
-        sortArray1={sortArray1}
+        columnColors={columnColors}
+        isUnforcedSorting={isUnforcedSorting}
+        totalItems={sortArray1.length}
         mobileSortFontSize={mobileSortFontSize}
         mobileSortViewSize={mobileSortViewSize}
         persistedMobileSortFontSize={persistedMobileSortFontSize}
@@ -171,6 +189,8 @@ const Container = styled.div`
   align-items: center;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
   user-select: none;
   background-color: #f3f4f6;
 `;
