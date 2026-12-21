@@ -49,5 +49,8 @@ export default function finishThinningSorts(
   const completed = { ...newCols, statementList: [], vCols };
   const after = validateColumns(completed, finalSortColData);
   assertSameIds(ids, after.ids);
+  for (const [name, capacity] of capacities) {
+    if (vCols[name].length !== capacity) throw new Error("Incomplete final sort column: " + name);
+  }
   return completed;
 }

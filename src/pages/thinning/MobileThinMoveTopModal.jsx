@@ -1,10 +1,14 @@
+// ** opt. 2024-12-21 **
+
+import styled from "styled-components";
 import "react-responsive-modal/styles.css";
 import { Modal } from "react-responsive-modal";
-import styled from "styled-components";
 import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
+
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
+
+import decodeHTML from "../../utilities/decodeHTML";
 
 // Selectors
 const getLangObj = (state) => state.langObj;
@@ -13,15 +17,16 @@ const getSetTriggerMobileThinMoveTopModal = (state) => state.setTriggerMobileThi
 
 const MobileThinTopModal = ({ onClick }) => {
   // *** STATE
-  const langObj = useSettingsStore(getLangObj);
+  const langObj = useSettingsStore(getLangObj) ?? {};
   const triggerMobileThinMoveTopModal = useStore(getTriggerMobileThinMoveTopModal);
   const setTriggerMobileThinMoveTopModal = useStore(getSetTriggerMobileThinMoveTopModal);
 
   // *** LANGUAGE TRANSLATIONS
-  const moveTopMobileHead = ReactHtmlParser(decodeHTML(langObj.moveTopMobileHead)) || "";
-  const moveTopMobileText = ReactHtmlParser(decodeHTML(langObj.moveAllTopMobileText)) || "";
-  const okButtonText = ReactHtmlParser(decodeHTML(langObj.moveTopMobileButtonOK)) || "";
-  const cancelButtonText = ReactHtmlParser(decodeHTML(langObj.mobileModalButtonCancel)) || "";
+  const moveTopMobileHead =
+    ReactHtmlParser(decodeHTML(langObj.moveTopMobileHead ?? "Move selected cards to top")) || "";
+  const moveTopMobileText = ReactHtmlParser(decodeHTML(langObj.moveAllTopMobileText ?? "")) || "";
+  const okButtonText = ReactHtmlParser(decodeHTML(langObj.moveTopMobileButtonOK ?? "OK")) || "";
+  const cancelButtonText = ReactHtmlParser(decodeHTML(langObj.mobileModalButtonCancel ?? "Cancel")) || "";
 
   // *** HANDLERS
   const handleCloseModal = () => {
@@ -35,9 +40,7 @@ const MobileThinTopModal = ({ onClick }) => {
 
   const customCloseIcon = (
     <CloseIconContainer>
-      <CloseIcon onClick={handleCloseModal} aria-label="Close modal">
-        ×
-      </CloseIcon>
+      <CloseIcon aria-hidden="true">×</CloseIcon>
     </CloseIconContainer>
   );
 
@@ -47,23 +50,13 @@ const MobileThinTopModal = ({ onClick }) => {
       onClose={handleCloseModal}
       center
       closeIcon={customCloseIcon}
+      closeOnOverlayClick={false}
       classNames={{
         modal: "custom-move-all-modal-height",
-        // modal: "mobile-thin-modal",
         overlay: "mobile-thin-modal-overlay",
       }}
       styles={{
-        // modal: {
-        //   margin: "0",
-        //   padding: "0",
-        //   maxWidth: "90vw",
-        //   width: "100%",
-        //   maxHeight: "50vh",
-        //   borderRadius: "12px",
-        //   overflow: "hidden",
-        //   boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-        //   position: "relative",
-        // },
+        modal: { maxHeight: "90vh", overflowY: "auto" },
         overlay: {
           backgroundColor: "rgba(0, 0, 0, 0.6)",
           backdropFilter: "blur(4px)",
@@ -83,8 +76,12 @@ const MobileThinTopModal = ({ onClick }) => {
           <ContentText>{moveTopMobileText}</ContentText>
 
           <ButtonGroup>
-            <CancelButton onClick={handleCloseModal}>{cancelButtonText}</CancelButton>
-            <ConfirmButton onClick={handleConfirm}>{okButtonText}</ConfirmButton>
+            <CancelButton type="button" onClick={handleCloseModal}>
+              {cancelButtonText}
+            </CancelButton>
+            <ConfirmButton type="button" onClick={handleConfirm}>
+              {okButtonText}
+            </ConfirmButton>
           </ButtonGroup>
         </ModalBody>
       </ModalContainer>
@@ -100,16 +97,16 @@ const ModalContainer = styled.div`
   display: flex;
   flex-direction: column;
   background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-  height: 100%;
-  max-height: 40vh;
-  min-height: 200px;
+  height: auto;
+  max-height: 80vh;
+  max-height: 80dvh;
   width: 100%;
   position: relative;
   overflow: hidden;
 `;
 
 const ModalHeader = styled.header`
-  padding: 16px 20px 0 20px;
+  padding: 48px 20px 0 20px;
   text-align: center;
   background: white;
   flex-shrink: 0;
@@ -138,6 +135,7 @@ const ModalBody = styled.div`
   align-items: center;
   justify-content: space-between;
   min-height: 0;
+  overflow: hidden;
 `;
 
 const ContentText = styled.div`
@@ -146,10 +144,11 @@ const ContentText = styled.div`
   color: #4b5563;
   text-align: center;
   margin: 0;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 `;
 
 const ButtonGroup = styled.div`
@@ -157,6 +156,8 @@ const ButtonGroup = styled.div`
   gap: 12px;
   width: 100%;
   max-width: 280px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
 `;
 
 const BaseButton = styled.button`
@@ -213,10 +214,7 @@ const ConfirmButton = styled(BaseButton)`
 `;
 
 const CloseIconContainer = styled.div`
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 10;
+  display: flex;
 `;
 
 const CloseIcon = styled.div`

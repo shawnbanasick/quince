@@ -1,62 +1,26 @@
-import "react-responsive-modal/styles.css";
-import { Modal } from "react-responsive-modal";
-import styled from "styled-components";
+// ** opt. 2024-12-21 **
+
 import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
-import useSettingsStore from "../../globalState/useSettingsStore";
+
 import useStore from "../../globalState/useStore";
+import useSettingsStore from "../../globalState/useSettingsStore";
 
-const getLangObj = (state) => state.langObj;
-const getTriggerModal = (state) => state.triggerMobileThinScrollBottomModal;
-const getSetTriggerModal = (state) =>
-  state.setTriggerMobileThinScrollBottomModal;
+import decodeHTML from "../../utilities/decodeHTML";
+import MobileModal from "../../utilities/MobileModal";
 
-const MobileSortHelpModal = () => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const triggerModal = useStore(getTriggerModal);
-  const setTriggerModal = useStore(getSetTriggerModal);
-
-  const ModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobileThinScrollBottomModalHead)) || "";
-  const ModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobileThinScrollBottomModalText)) || "";
-
-  // const onOpenModal = () => setOpen(true);
-  const onCloseModal = () => {
-    setTriggerModal(false);
-  };
-
+export default function MobileThinScrollBottomModal() {
+  const lang = useSettingsStore((s) => s.langObj) ?? {};
+  const trigger = useStore((s) => s.triggerMobileThinScrollBottomModal);
+  const setTrigger = useStore((s) => s.setTriggerMobileThinScrollBottomModal);
   return (
-    <Modal
-      id="sortHelpModal"
-      className="sortCustomModal"
-      open={triggerModal}
-      onClose={onCloseModal}
+    <MobileModal
+      id="legacyMobileThinScrollBottom"
+      head={ReactHtmlParser(decodeHTML(lang.mobileThinScrollBottomModalHead ?? ""))}
+      text={ReactHtmlParser(decodeHTML(lang.mobileThinScrollBottomModalText ?? ""))}
+      trigger={trigger}
+      setTrigger={setTrigger}
       closeOnOverlayClick={false}
-      center
-    >
-      <ModalHeader>{ModalHead}</ModalHeader>
-      <hr />
-      <ModalContent>{ModalText}</ModalContent>
-    </Modal>
+      showArrow={false}
+    />
   );
-};
-
-export default MobileSortHelpModal;
-
-const ModalHeader = styled.div`
-  font-size: 24px;
-  line-height: 1.42;
-  padding: 10px 0px 10px 0px;
-  margin-top: 25px;
-  hr {
-    color: black;
-  }
-`;
-
-const ModalContent = styled.div`
-  margin-top: 15px;
-`;
-
-// react-responsive-modal-overlay
+}

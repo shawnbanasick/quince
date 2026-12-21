@@ -1,116 +1,32 @@
-import { useCallback } from "react";
-import "react-responsive-modal/styles.css";
-import { Modal } from "react-responsive-modal";
-import styled from "styled-components";
+// ** opt. 2024-12-21 **
+
 import ReactHtmlParser from "html-react-parser";
-import debounce from "lodash/debounce";
 
 import useStore from "../../globalState/useStore";
 import useSettingsStore from "../../globalState/useSettingsStore";
 
-import PulsingDownTriangle from "./PulsingDownTriangle";
 import decodeHTML from "../../utilities/decodeHTML";
+import MobileModal from "../../utilities/MobileModal";
 
-const getLangObj = (state) => state.langObj;
-const getTriggerModal = (state) => state.triggerMobileThinHelpModal;
-const getSetTriggerModal = (state) => state.setTriggerMobileThinHelpModal;
-const getSetTriggerMobileThinGuidanceModal = (state) =>
-  state.setTriggerMobileThinGuidanceModal;
-const getHasScrolledToBottom = (state) => state.m_hasScrolledBottom;
-const getSetHasScrolledToBottom = (state) => state.setM_hasScrolledBottom;
-
-const MobileThinHelpModal = (props) => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const triggerModal = useStore(getTriggerModal);
-  const setTriggerModal = useStore(getSetTriggerModal);
-  const setTriggerMobileThinGuidanceModal = useStore(
-    getSetTriggerMobileThinGuidanceModal,
-  );
-  const setHasScrolledToBottom = useStore(getSetHasScrolledToBottom);
-  const hasScrolledToBottom = useStore(getHasScrolledToBottom);
-  let threshold = 50;
-
-  const handleScroll = useCallback(
-    debounce((event) => {
-      const target = event.target;
-      const scrollTop = target.scrollTop;
-      const scrollHeight = target.scrollHeight;
-      const clientHeight = target.clientHeight;
-      const distanceFromBottom = scrollHeight - (scrollTop + clientHeight);
-      if (distanceFromBottom <= threshold) {
-        setHasScrolledToBottom(true);
-      }
-    }, 100), // Debounce delay in milliseconds
-    [setHasScrolledToBottom, threshold],
-  );
-
-  const ModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobileThinHelpModalHead)) || "";
-  const ModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobileThinHelpModalText)) || "";
-
-  // const onOpenModal = () => setOpen(true);
-  const onCloseModal = () => {
-    setTriggerModal(false);
-
-    if (props.modalHead.length !== 0) {
-      setTriggerMobileThinGuidanceModal(true);
-    }
-    // if (hasDisplayed === false) {
-    // setHasDisplayed(true);
-    // }
-  };
-
+export function MobileThinHelpModal({ modalHead, showArrow = true, showGuidanceOnClose }) {
+  const lang = useSettingsStore((s) => s.langObj) ?? {};
+  const trigger = useStore((s) => s.triggerMobileThinHelpModal);
+  const setTrigger = useStore((s) => s.setTriggerMobileThinHelpModal);
+  const setGuidance = useStore((s) => s.setTriggerMobileThinGuidanceModal);
+  const shouldGuide =
+    showGuidanceOnClose ??
+    (modalHead != null && modalHead !== "" && (!Array.isArray(modalHead) || modalHead.length > 0));
   return (
-    <Modal
-      id="thinHelpModal"
-      className="thinCustomModal"
-      open={triggerModal}
-      onClose={onCloseModal}
-      closeOnOverlayClick={false}
-      center
-    >
-      <ModalHeader>{ModalHead}</ModalHeader>
-      <hr />
-      <ModalContent onScroll={handleScroll}>{ModalText}</ModalContent>
-      <OverlayTriangle>
-        <PulsingDownTriangle
-          atBottom={hasScrolledToBottom}
-          showArrow={props.showArrow}
-        />
-      </OverlayTriangle>
-    </Modal>
+    <MobileModal
+      id="legacyMobileThinHelp"
+      head={ReactHtmlParser(decodeHTML(lang.mobileThinHelpModalHead ?? ""))}
+      text={ReactHtmlParser(decodeHTML(lang.mobileThinHelpModalText ?? ""))}
+      trigger={trigger}
+      setTrigger={setTrigger}
+      showArrow={showArrow}
+      onClose={() => {
+        if (shouldGuide) setGuidance(true);
+      }}
+    />
   );
-};
-
-export { MobileThinHelpModal };
-
-const ModalHeader = styled.div`
-  font-size: 24px;
-  line-height: 1.42;
-  padding: 10px 0px 10px 0px;
-  margin-top: 25px;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-  hr {
-    color: black;
-  }
-`;
-
-const ModalContent = styled.div`
-  margin-top: 15px;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-`;
-
-const OverlayTriangle = styled.div`
-  position: absolute;
-  left: 50%;
-  top: 96%; /* Adjust as needed */
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  pointer-events: none; /* So clicks pass through */
-`;
+}
