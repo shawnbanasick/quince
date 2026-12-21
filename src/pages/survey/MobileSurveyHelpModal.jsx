@@ -1,68 +1,24 @@
-import "react-responsive-modal/styles.css";
-import { Modal } from "react-responsive-modal";
-import styled from "styled-components";
-import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
+// ** opt. 2024-12-21 **
+
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
 
-const getLangObj = (state) => state.langObj;
-const getTriggerModal = (state) => state.triggerMobileSurveyHelpModal;
-const getSetTriggerModal = (state) => state.setTriggerMobileSurveyHelpModal;
+import { renderHTML } from "./MobileSurveyQuestionFrame";
+import MobileModal from "../../utilities/MobileModal";
 
-const MobileSurveyHelpModal = () => {
-  // STATE
-  const langObj = useSettingsStore(getLangObj);
-  const triggerModal = useStore(getTriggerModal);
-  const setTriggerModal = useStore(getSetTriggerModal);
-
-  const ModalHead =
-    ReactHtmlParser(decodeHTML(langObj.mobileSurveyHelpModalHead)) || "";
-  const ModalText =
-    ReactHtmlParser(decodeHTML(langObj.mobileSurveyHelpModalText)) || "";
-
-  // const onOpenModal = () => setOpen(true);
-  const onCloseModal = () => {
-    setTriggerModal(false);
-  };
-
+// Compatibility wrapper for any callers outside MobileSurvey.
+export default function MobileSurveyHelpModal() {
+  const lang = useSettingsStore((state) => state.langObj);
+  const trigger = useStore((state) => state.triggerMobileSurveyHelpModal);
+  const setTrigger = useStore((state) => state.setTriggerMobileSurveyHelpModal);
   return (
-    <Modal
-      id="surveyHelpModal"
-      className="surveyCustomModal"
-      open={triggerModal}
-      onClose={onCloseModal}
-      closeOnOverlayClick={false}
-      center
-    >
-      <ModalHeader>{ModalHead}</ModalHeader>
-      <hr />
-      <ModalContent>{ModalText}</ModalContent>
-    </Modal>
+    <MobileModal
+      trigger={trigger}
+      setTrigger={setTrigger}
+      head={renderHTML(lang?.mobileSurveyHelpModalHead)}
+      text={renderHTML(lang?.mobileSurveyHelpModalText)}
+      showArrow={false}
+      height="250px"
+    />
   );
-};
-
-export default MobileSurveyHelpModal;
-
-const ModalHeader = styled.div`
-  font-size: 24px;
-  line-height: 1.42;
-  padding: 10px 0px 10px 0px;
-  margin-top: 25px;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-
-  hr {
-    color: black;
-  }
-`;
-
-const ModalContent = styled.div`
-  margin-top: 15px;
-  color: ${(props) => {
-    return props.theme.mobileText;
-  }};
-`;
-
-// react-responsive-modal-overlay
+}

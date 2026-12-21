@@ -1,205 +1,71 @@
-import React, { useState, useEffect } from "react";
+// ** opt. 2024-12-21 **
+
 import styled from "styled-components";
-import { v4 as uuid } from "uuid";
-import ReactHtmlParser from "html-react-parser";
-import decodeHTML from "../../utilities/decodeHTML";
-import useLocalStorage from "../../utilities/useLocalStorage";
 
-const SurveyLikertElement = (props) => {
-  // PROPS
-  const checkRequiredQuestionsComplete = props.check;
-  // gives the number of questions
-  const questionId = `itemNum${props.opts.itemNum}`;
-  const labelText = ReactHtmlParser(decodeHTML(props.opts.label)) || "";
+import useMobileSurveyAnswer from "./useMobileSurveyAnswer";
+import QuestionFrame, { ChoicePanel, renderHTML, plainText } from "./MobileSurveyQuestionFrame";
+import { decodeChoice, questionKey, splitScale, unanswered } from "../../utilities/surveyResultUtils";
 
-  // PERSISTENT STATE
-  let [selected, setSelected] = useLocalStorage(questionId, "");
-
-  // LOCAL STATE
-  const [formatOptions, setFormatOptions] = useState({
-    bgColor: "whitesmoke",
-    border: "none",
-  });
-
-  // ****** GET SCALE ARRAY *******
-
-  const getScaleArray = (options) => {
-    let array = options.split(";;;");
-    return array;
-  };
-  const scaleArray = getScaleArray(props.opts.scale);
-
-  // ****** ON CHANGE  *******
-  const handleChange = (e) => {
-    const resultsSurvey = JSON.parse(localStorage.getItem("resultsSurvey"));
-    resultsSurvey[`itemNum${props.opts.itemNum}`] = +e.target.value + 1;
-    localStorage.setItem("resultsSurvey", JSON.stringify(resultsSurvey));
-  }; // end handleChange
-
-  // ****** CHECK IF ALL PARTS ANSWERED on render *******
-  let setYellow = false;
-  if (selected.length === 0) {
-    setYellow = true;
-  }
-
-  useEffect(() => {
-    // if is a required question, check if all parts answered
-    if (
-      (props.opts.required === true || props.opts.required === "true") &&
-      checkRequiredQuestionsComplete === true &&
-      setYellow
-    ) {
-      setFormatOptions({
-        bgColor: "rgba(253, 224, 71, .5)",
-        border: "3px dashed black",
-      });
-    } else {
-      setFormatOptions({
-        bgColor: "whitesmoke",
-        border: "none",
-      });
-    }
-  }, [checkRequiredQuestionsComplete, setYellow, props.opts.required]);
-
-  const scaleList = scaleArray.map((item) => {
-    return (
-      <ScaleDiv key={uuid()}>
-        <div>{ReactHtmlParser(decodeHTML(item))}</div>
-      </ScaleDiv>
-    );
-  });
-
-  // template
-  const RadioInput = ({ value, checked, setter }) => {
-    return (
-      <>
-        <input
-          type="radio"
-          checked={checked === value}
-          onChange={() => setter(value)}
-          value={value}
-        />
-      </>
-    );
-  };
-
-  const RadioItems = () => {
-    const radioList = scaleArray.map((item, index) => (
-      <RadioButtons
-        className="radioButtons"
-        key={uuid()}
-        onChange={(e) => handleChange(e)}
-      >
-        <RadioInput
-          className="radioInput"
-          value={index}
-          checked={selected}
-          setter={setSelected}
-        />
-      </RadioButtons>
-    ));
-    return (
-      <ButtonContainer className="buttonContainer" cols={scaleArray.length}>
-        {radioList}
-      </ButtonContainer>
-    );
-  };
-
-  return (
-    <Container bgColor={formatOptions.bgColor} border={formatOptions.border}>
-      <TitleBar>
-        <div>{labelText}</div>
-      </TitleBar>
-      <RadioContainer className="radioContainer">
-        <RatingTitle className="ratingTitle" cols={scaleArray.length}>
-          {scaleList}
-        </RatingTitle>
-        <RadioItems />
-      </RadioContainer>
-    </Container>
+export default function MobileSurveyLikertElement({ opts, check }) {
+  const scale = splitScale(opts.scale);
+  const id = questionKey(opts);
+  const validate = (n) => n === 0 || (Number.isInteger(n) && n >= 1 && n <= scale.length);
+  const serialize = (n) => n || unanswered(opts);
+  const [selected, update, error, retry] = useMobileSurveyAnswer(
+    opts,
+    (result) => decodeChoice(result, scale.length).selected[0] || 0,
+    validate,
+    serialize,
   );
-};
-
-export default SurveyLikertElement;
-
-const Container = styled.div`
-  width: 90%;
-  padding: 12px 20px 0px 20px;
-  margin-left: 20px;
-  margin-right: 20px;
-  max-width: 1300px;
-  min-height: 170px;
-  background-color: ${(props) => props.bgColor};
-  outline: ${(props) => props.border};
-  outline-offset: -3px;
+  return (
+    <QuestionFrame
+      opts={opts}
+      check={check}
+      answered={selected > 0}
+      error={error}
+      retry={retry}
+      titleId={id + "-label"}
+    >
+      <ChoicePanel role="radiogroup" aria-labelledby={id + "-label"}>
+        <Scale $n={Math.max(1, scale.length)}>
+          {scale.map((label, index) => (
+            <Option key={index} htmlFor={id + "-scale-" + index}>
+              <span>{renderHTML(label)}</span>
+              <input
+                id={id + "-scale-" + index}
+                name={id + "-scale"}
+                type="radio"
+                value={index + 1}
+                aria-label={plainText(label) || String(index + 1)}
+                checked={selected === index + 1}
+                onChange={() => update(index + 1)}
+              />
+            </Option>
+          ))}
+        </Scale>
+      </ChoicePanel>
+    </QuestionFrame>
+  );
+}
+const Scale = styled.div`
+  display: grid;
+  grid-template-columns: repeat(${({ $n }) => $n}, minmax(36px, 1fr));
+  overflow-x: auto;
+  gap: 2px;
 `;
-
-const TitleBar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 50px;
-  padding: 5px;
-  font-size: 12px;
-  text-align: center;
-  background-color: lightgray;
-  width: 100%;
-  border-radius: 3px;
-`;
-
-const RadioContainer = styled.div`
+const Option = styled.label`
   display: flex;
   flex-direction: column;
-  justify-content: left;
-  align-items: left;
-  padding: 10px 20px 0px 20px;
-  vertical-align: center;
-  margin-top: 0px;
-  height: auto;
-  min-height: 50px;
-  font-size: 12px;
-  background-color: white;
-  width: 100%;
-  border-radius: 3px;
-  border: 2px solid lightgray;
-
-  label {
-    margin-left: 8px;
-  }
-`;
-
-const ButtonContainer = styled.div`
-  display: inline-grid;
-  grid-template-columns: ${(props) =>
-    `repeat(${props.cols}, ${100 / props.cols}%)`};
-  margin-bottom: 3px;
-  justify-items: center;
   align-items: center;
-`;
-
-const RatingTitle = styled.div`
-  display: inline-grid;
-  grid-template-columns: ${(props) =>
-    `repeat(${props.cols}, ${100 / props.cols}%)`};
-`;
-
-const ScaleDiv = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  justify-content: space-between;
   text-align: center;
-`;
-
-const RadioButtons = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  justify-self: center;
-  margin-bottom: 5px;
-  padding: 5px;
-  width: 25px;
+  gap: 4px;
+  font-size: 12px;
+  padding: 4px 0;
+  min-height: 44px;
+  cursor: pointer;
   input {
-    height: 1.5em;
     width: 20px;
+    height: 20px;
   }
 `;

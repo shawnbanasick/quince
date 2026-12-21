@@ -2,7 +2,7 @@
 
 import styled from "styled-components";
 import { withRouter } from "react-router-dom";
-import getObjectValues from "lodash/values";
+import { checkSurveyNavigation } from "../../utilities/surveyResultUtils";
 
 import useSettingsStore from "../../globalState/useSettingsStore";
 import useStore from "../../globalState/useStore";
@@ -110,22 +110,14 @@ const MobileNextButton = (props) => {
     }
 
     if (currentPage === "survey") {
-      let resultsSurvey;
-      try {
-        resultsSurvey = JSON.parse(localStorage.getItem("resultsSurvey"));
-      } catch {
-        resultsSurvey = null;
-      }
-      const values = getObjectValues(resultsSurvey);
-      const includesNoResponse = resultsSurvey === null || values.includes("no-*?*-response");
-      if (includesNoResponse) {
-        // to turn on yellow color for unanswered
-        setCheckRequiredQuestionsComplete(true);
-        setTriggerSurveyPreventNavModal(true);
-        return false;
-      } else {
-        return true;
-      }
+      const settings = useSettingsStore.getState();
+      const complete = checkSurveyNavigation(
+        settings.surveyQuestionObjArray,
+        settings.configObj?.requiredAnswersObj,
+      );
+      setCheckRequiredQuestionsComplete(!complete);
+      setTriggerSurveyPreventNavModal(!complete);
+      return complete;
     }
 
     // for pages without checks

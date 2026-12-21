@@ -26,6 +26,7 @@ import detectMobileBrowser from "../../utilities/detectMobileBrowser";
 import useScreenOrientation from "../../utilities/useScreenOrientation";
 import { resetPostsortComments } from "../../utilities/postsortCommentStorage";
 import shuffle from "lodash/shuffle";
+import { DRAFT_PREFIX, isRecord, questionKey, resetSurveyPersistenceFailures, unanswered } from "../../utilities/surveyResultUtils";
 import { v4 as uuid } from "uuid";
 
 // Participant identifiers intentionally survive a survey-session reset.
@@ -240,6 +241,14 @@ function getRequiredAnswerKeys(config) {
 
 function resetSurveySession(statements, config, previousMarker) {
   const keys = new Set(SESSION_STORAGE_KEYS);
+  const questions = useSettingsStore.getState().surveyQuestionObjArray;
+  const currentQuestions = Array.isArray(questions) ? questions.filter(Boolean) : [];
+  const previousDraftKeys = Array.isArray(previousMarker?.surveyDraftKeys) ? previousMarker.surveyDraftKeys : [];
+  previousDraftKeys.forEach((key) => { if (typeof key === "string") keys.add(key); });
+  currentQuestions.forEach((opts) => {
+    keys.add(questionKey(opts));
+    if (typeof opts.id === "string" && opts.id) keys.add(opts.id);
+  });
   const previousKeys = Array.isArray(previousMarker?.requiredAnswerKeys)
     ? previousMarker.requiredAnswerKeys
     : [];
@@ -255,7 +264,7 @@ function resetSurveySession(statements, config, previousMarker) {
   // had more statements than this one.
   for (let i = 0; i < localStorage.length; i += 1) {
     const key = localStorage.key(i);
-    if (key && /^m_PostsortComment\(s\d+\)$/.test(key)) keys.add(key);
+    if (key && (/^m_PostsortComment\(s\d+\)$/.test(key) || key.startsWith(DRAFT_PREFIX) || /^itemNum\d+$/.test(key))) keys.add(key);
   }
 
   keys.forEach((key) => {
@@ -266,9 +275,16 @@ function resetSurveySession(statements, config, previousMarker) {
 
   resetPostsortComments();
 
-  if (config.requiredAnswersObj != null) {
-    writeJSON("resultsSurvey", config.requiredAnswersObj);
-  }
+  const initialResults = isRecord(config.requiredAnswersObj) ? { ...config.requiredAnswersObj } : {};
+  currentQuestions.forEach((opts) => {
+    const key = questionKey(opts);
+    initialResults[key] = opts.type === "information" ? "info. - na"
+      : initialResults[key] === "no-*?*-response" ? initialResults[key] : unanswered(opts);
+  });
+  writeJSON("resultsSurvey", initialResults);
+  resetSurveyPersistenceFailures();
+  useStore.getState().setCheckRequiredQuestionsComplete(false);
+  useStore.getState().setTriggerSurveyPreventNavModal(false);
 
   writeJSON("m_FontSizeObject", { presort: 2, thin: 2, sort: 2, postsort: 2 });
   writeJSON("m_ViewSizeObject", {
@@ -524,6 +540,9 @@ function initializeLandingSession(config, map, statements) {
       sessionId,
       location,
       requiredAnswerKeys: getRequiredAnswerKeys(config),
+      surveyDraftKeys: (Array.isArray(useSettingsStore.getState().surveyQuestionObjArray)
+        ? useSettingsStore.getState().surveyQuestionObjArray : [])
+        .filter(Boolean).flatMap((opts) => [questionKey(opts), opts.id]).filter((key) => typeof key === "string"),
     }),
   );
 
