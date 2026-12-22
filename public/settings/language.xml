@@ -191,7 +191,9 @@
         <item order="17-8" id="transferFailModalText">Please try again in a few moments.</item>   
         <item order="17-9" id="fallbackMessage">Data transmission has failed. Please download the results and email them as an attachment to ken.q.tools@gmail.com. Thank you!</item>   
         <item order="17-10" id="btnDownload">Download</item>   
-        <item order="17-11" id="goodbyeMessage">{{{div}}}Thank You!{{{/div}}} {{{br/}}}{{{div}}}You can now close the browser tab{{{/div}}}</item>   
+        <item order="17-11" id="fallbackMessage1">Your device appears to be offline. Please reconnect to the internet and press 'Submit Data' again.</item>
+        <item order="17-12" id="fallbackMessage2">Your device still appears to be offline. Please use the alternative submission option. No new upload was attempted.</item>
+        <item order="17-13" id="goodbyeMessage">{{{div}}}Thank You!{{{/div}}} {{{br/}}}{{{div}}}You can now close the browser tab{{{/div}}}</item>   
 
         <!-- 18. MOBILE SUBMIT -->
         <item order="18-1" id="mobileSortTitleBar">Submit Data</item>
@@ -207,6 +209,32 @@
         <item order="19-8" id="submitFailMessage3">After sending the email, please also download your results to your computer as a backup.</item>  
         <item order="19-9" id="downloadResultsButtonText">3. Download Results</item>  
         <item order="19-10" id="emailSubjectText">Quince Q-sort results</item>
+        <item order="19-11" id="alternativeMethod1">Alternative Method 1</item>
+        <item order="19-12" id="recoveryShareStep1">Step 1: Copy email address</item>
+        <item order="19-13" id="recoveryCopyEmail">Copy email address</item>
+        <item order="19-14" id="recoveryEmailCopied">Email address copied.</item>
+        <item order="19-15" id="submissionUncertainHeading">Upload not confirmed</item>
+        <item order="19-16" id="recoveryUncertainNotice">Save a copy of your results. Check with the researcher before sending them again to avoid duplicates.</item>
+        <item order="19-17" id="recoveryIntro">Save your results to your phone. Then choose an alternative method below for one final attempt to send your survey results.</item>
+        <item order="19-18" id="recoveryNoResults">The results could not be prepared for recovery. Please keep this page open and contact the researcher.</item>
+        <item order="19-19" id="recoveryDownloadRequested">Download requested. Check that the results file was saved.</item>
+        <item order="19-20" id="downloadRecoveryError">Unable to download results. Please use another recovery option.</item>
+        <item order="19-21" id="recoverySendEmail">Send results by email</item>
+        <item order="19-22" id="recoveryPrefilledEmailHint">Opens an email draft with the results included. Review it and press Send.</item>
+        <item order="19-23" id="recoveryShareStep2">Step 2: Click share button</item>
+        <item order="19-24" id="recoveryShareFile">Share results file</item>
+        <item order="19-25" id="recoveryShareStepsHint">Choose your email app, paste the copied address into the To field, and send the attached results file. You can also save the file to your device.</item>
+        <item order="19-26" id="recoveryShareHint">Choose your email app to attach the results file, or save it to your device.</item>
+        <item order="19-27" id="recoveryShareReturned">Sharing was requested. Please confirm that the file was saved or the email was sent.</item>
+        <item order="19-28" id="recoveryShareError">Unable to share the file. Please try copying or downloading the results instead.</item>
+        <item order="19-29" id="alternativeMethod2">Alternative Method 2</item>
+        <item order="19-30" id="recoveryResultsCopied">All results copied. You can now paste them into an email draft.</item>
+        <item order="19-31" id="recoveryOpenEmail">Step 2. Open email draft</item>
+        <item order="19-32" id="recoveryPasteHint">Copy the results first, then open the draft, paste the results and press Send.</item>
+        <item order="19-33" id="recoveryEmailOpened">If an email draft opened, review it and send it. If not, try sharing, copying or downloading your results.</item>
+        <item order="19-34" id="invalidResearcherEmail">No valid researcher email address is configured. Please save your results.</item>
+        <item order="19-35" id="recoveryEmailUnavailable">An email draft could not be prepared. Use the researcher’s address and another recovery option.</item>
+        <item order="19-36" id="recoveryKeepPageOpen">Please keep this page open until you have sent or saved your results.</item>
 
         <!-- 20. LINKING -->
         <item order="20-1" id="linkedProjectMessage">Please click the button to begin the next Q sort</item>   

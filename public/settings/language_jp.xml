@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+   <language version="1.0.9" htmlParse="true">;
+
+        <!-- 0. FILE INFORMATION -->
+        <info order="0-1" id="languageFileVersion">1.0.9</info>
+        <info order="0-2" id="iterationDate">2026-08-18</info>
+        <info order="0-3" id="studyTitle">Demo Project</info> 
+        <info order="0-4" id="creationDate">2026-8-14@18:23</info> 
+
+        <!-- 1. MULTIPLE SCREENS AND FOOTER -->
+        <item order= "1-1" id="btnHelp">ヘルプ</item>
+        <item order= "1-2" id="fontSizeText">文字サイズ</item>
+        <item order= "1-3" id="cardHeightText">カードの高さ</item>
+        <item order= "1-4" id="btnNext">次へ</item>
+        <item order= "1-5" id="stepCompletedMessage">このステップは完了しました。画面右下の{{{b}}}青い「次へ」ボタン{{{/b}}}をクリックして、次のステップに進んでください。</item>
+        <item order= "1-6" id="screenOrientationText">画面を縦向きにしてください！</item>
+        <item order= "1-7" id="mobileTextSize">文字</item>
+        <item order= "1-8" id="mobileViewSize">表示領域</item>
+        <item order= "1-9" id="mobileModalButtonCancel">キャンセル</item>
+        <item order= "1-10" id="expandViewMessage">下にある表示領域の「+」ボタンをタップすると、表示領域が広がり、このメッセージが非表示になります。</item>
+        
+       <!-- 2. PREVENT MOBILE ACCESS SCREEN -->
+       <item order= "2-1" id="preventMobileTitle">モバイル端末からは利用できません</item>
+       <item order= "2-2" id="preventMobileMessage">この調査にはデスクトップパソコンまたはノートパソコンをご使用ください。</item>
+        
+        <!-- 3. CONSENT SCREEN -->
+        <item order= "3-1" id="consentTitleBarText">研究参加への同意</item>
+        <item order= "3-2" id="consentText">[所属機関・組織名]の[研究代表者名]が実施する研究へのご参加をお願いしております。参加を決める前に、研究の目的と内容をご理解いただくことが重要です。以下の説明をよくお読みください。ご不明な点がございましたら、研究チームにお気軽にお問い合わせください。{{{br /}}}{{{br /}}}{{{b}}}研究の目的{{{/b}}}{{{br /}}}本研究の目的は、[目的を簡潔に記載。例：新しい教授法が生徒の学習成果に与える影響を明らかにすること]です。本研究を通じて、[研究のより広い意義や目標を記載]について理解を深めることを目指します。{{{br /}}}{{{br /}}}{{{b}}}研究の手順{{{/b}}}{{{br /}}}参加に同意された場合は、[参加者が行うこと、所要時間、実施頻度などの手順を記載]していただきます。例えば、複数の意見文を評価し、並べ替えた後、その結果について振り返っていただきます。最後に簡単なアンケートにもご回答いただきます。所要時間は約[所要時間。例：45分]です。{{{br /}}}{{{br /}}}{{{b}}}期待される利益{{{/b}}}{{{br /}}}研究への参加による直接的な利益はない場合もありますが、本研究で得られる情報は、[期待される利益を記載。例：教育方法の改善や科学的知見の蓄積]に役立つ可能性があります。また、[該当する場合は参加者個人にとっての利益を記載]について新たな気づきが得られる可能性もあります。{{{br /}}}{{{br /}}}{{{b}}}個人情報の保護と機密保持{{{/b}}}{{{br /}}}本研究で収集した情報はすべて厳重に管理されます。データは安全に保管され、研究チームのみがアクセスできます。本研究に基づく報告書や公表物において、個人が特定されることはありません。[データの匿名化、暗号化、安全な保管方法などを記載]。{{{br /}}}{{{br /}}}{{{b}}}参加の任意性{{{/b}}}{{{br /}}}本研究への参加は完全に任意です。参加を辞退したり、いつでも参加を取りやめたりすることができます。それによって不利益を受けたり、本来受けられる利益を失ったりすることはありません。参加を取りやめる場合は、ウェブページを閉じてください。それまでに収集されたデータは削除されます。{{{br /}}}{{{br /}}}{{{b}}}同意{{{/b}}}{{{br /}}}画面下部の「同意して次へ」ボタンをクリックすることで、以上の説明を読み、理解した上で、本研究への参加に同意したことになります。本研究についてご不明な点がございましたら、[研究代表者名・連絡先]までお問い合わせください。</item>
+        <item order= "3-3" id="consentHelpModalHead">お問い合わせ先</item>
+        <item order= "3-4" id="consentHelpModalText">本学の研究にご協力いただき、ありがとうございます。研究チームへのお問い合わせは、電話（1-555-867-5309）またはメール（researchTeam@myMail.com）でお願いいたします。</item>
+        <item order= "3-5" id="btnHelpConsent">お問い合わせ先</item>
+        <item order= "3-6" id="btnNextConsent">同意して次へ</item>
+
+        <!-- 4. ACCESS CONTROL - only displayed if access is restricted -->
+        <item order= "4-1" id="loginWelcomeText">{{{center}}}{{{h3}}}ようこそ！{{{/h3}}}{{{/center}}}{{{br}}}Q方法論を用いた本研究にご協力いただき、ありがとうございます。{{{br}}}下のフォームから{{{strong}}}ログイン{{{/strong}}}して、調査を開始してください。</item>
+        <item order= "4-2" id="loginHeaderText">ログイン</item>
+        <item order= "4-3" id="loginPartIdText">氏名または参加者IDを入力してください</item>
+        <item order= "4-4" id="accessCodeText">アクセスコード</item>
+        <item order= "4-5" id="accessInputText">この調査のアクセスコードを入力してください。</item>
+        <item order= "4-6" id="partIdWarning">氏名またはIDが正しくありません</item>
+        <item order= "4-7" id="accessCodeWarning">アクセスコードが正しくありません</item>
+        <item order= "4-8" id="loginSubmitButtonText">送信</item>
+        
+        <!-- 5. WELCOME (LANDING) SCREEN -->
+        <item order= "5-1" id="landingHead">大学研究プロジェクト</item>
+        <item order= "5-2" id="welcomeText">{{{h2}}}Quince デモプロジェクト ― 授業でのiPadの活用{{{/h2}}}{{{br/}}}{{{br/}}}{{{p}}}本研究にご協力いただき、ありがとうございます。{{{/p}}}{{{br/}}}{{{br/}}}{{{br/}}}</item>        
+        <item order= "5-3" id="landingHelpModalHead">ようこそ！</item>
+        <item order= "5-4" id="landingHelpModalText">本学の研究にご協力いただき、ありがとうございます。画面右下の「{{{b}}}開始{{{/b}}}」ボタンをクリックして、次のステップに進んでください。</item>
+        <item order= "5-5" id="btnHelpLanding">ヘルプ</item>
+        <item order= "5-6" id="btnNextLanding">開始</item>
+
+        <!-- 6. MOBILE WELCOME (LANDING) SCREEN -->
+        <item order= "6-1" id="mobileWelcomeText">{{{h2}}}Quince デモプロジェクト ― 授業でのiPadの活用{{{/h2}}}{{{br/}}}{{{br/}}}{{{p}}}本研究にご協力いただき、ありがとうございます。{{{/p}}}{{{br/}}}{{{br/}}}{{{br/}}}</item>
+
+        <!-- 7. PRESORT: rough sorting into three piles -->
+        <item order= "7-1" id="logInFirst">先にログインしてください。</item>
+        <item order= "7-2" id="titleBarText">予備分類</item>
+        <item order= "7-3" id="presortAgreement">賛成</item>
+        <item order= "7-3b" id="press3">（3キー）</item>
+        <item order= "7-4" id="presortNeutral">どちらともいえない</item>
+        <item order= "7-4b" id="press2">（2キー）</item>
+        <item order= "7-5" id="presortDisagreement">反対</item>
+        <item order= "7-5b" id="press1">（1キー）</item>
+        <item order= "7-6" id="presortStatements">意見文</item>
+        <item order= "7-7" id="presortOnPageInstructions">{{{div style=&quot;font-size: 24px&quot;}}}カードをドラッグするか、「1」「2」「3」のキーを押して意見文を分類してください。{{{/div}}}</item>
+        <item order= "7-8" id="presortModalHead">ステップ 1 / 4</item>
+        <item order= "7-9" id="presortModalText">以下の意見文をよく読み、どちらかといえば反対するもの、どちらかといえば賛成するもの、それ以外のものの3つのグループに分類してください。分類は後から変更できます。{{{br/}}}{{{br/}}}この説明をもう一度確認するには、画面左下のヘルプボタンをクリックしてください。{{{br/}}}{{{br/}}}</item>
+        <item order= "7-10" id="presortPreventNavModalHead">次へ進めません</item>
+        <item order= "7-11" id="presortPreventNavModalText">予備分類を完了してから、次のステップに進んでください。</item>
+        <item order= "7-12" id="presortFinishedModalHead">予備分類が完了しました</item>
+        <item order= "7-13" id="presortFinishedModalText">このステップは完了しました。画面右下の「次へ」ボタンをクリックして、次のステップに進んでください。</item>
+        <item order= "7-14" id="presortImageSortInstructions">画像を拡大するには、マウスポインターを画像に合わせてダブルクリックしてください。{{{br/}}}{{{br/}}}画像を比較するには、キーボードの{{{u}}}{{{b}}}{{{i}}}Shift{{{/i}}}{{{/b}}}キーを押したまま{{{/u}}}、比較したい2枚の画像をそれぞれダブルクリックしてください。</item>        
+
+        <!-- 8. MOBILE PRESORT -->
+        <item order= "8-1" id="mobilePresortHelpModalHead">ステップ 1 / 5{{{br /}}}意見文の評価</item>
+        <item order= "8-2" id="mobilePresortHelpModalText">この調査には{{{b}}}33個の意見文{{{/b}}}があります。{{{br /}}}{{{br /}}}画面上部の灰色の枠に意見文が1つずつ表示されます。ご自身の考えに合わせて、適切なボタンをタップし、各意見文を評価してください。{{{br /}}}{{{br /}}}意見文が{{{b}}}ご自身の考えに近い{{{/b}}}場合は、緑色の「+」ボタンをタップしてください。{{{br/}}}{{{br/}}}{{{center}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/evalBoxes.svg?raw=true&quot; width=&quot;200&quot;/}}}{{{/center}}}{{{br /}}}{{{br /}}}意見文が{{{b}}}ご自身の考えと異なる{{{/b}}}場合は、赤色の「-」ボタンをタップしてください。{{{br /}}}{{{br /}}}判断がつかない場合は、白い枠の「?」ボタンをタップしてください。{{{br /}}}{{{br /}}}後から評価を{{{b}}}変更{{{/b}}}したい場合は、意見文の横にある{{{b}}}再評価アイコン{{{/b}}}をタップしてください。{{{br/}}}{{{br/}}}{{{center}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/redoBox.svg?raw=true&quot; / width=&quot;200&quot; /}}}{{{/center}}}{{{br/}}}{{{br /}}}画面下部のボタンで、文字サイズと表示領域の広さを調整できます。{{{br/}}}{{{center}}}{{{br /}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/adjText.svg?raw=true&quot; width=&quot;150&quot;/}}}{{{/center}}}{{{br/}}}{{{br/}}}{{{center}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/adjView.svg?raw=true&quot; width=&quot;150&quot;/}}}{{{/center}}}{{{br /}}}この説明をもう一度確認するには、メイン画面上部の「?」ボタンをタップしてください。{{{br /}}}{{{br /}}}{{{center}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/helpSymbol.png?raw=true&quot; width=&quot;30&quot;/}}}</item>
+        <item order= "8-3" id="mobilePresortConditionsOfInstruction">授業でiPadを使用した経験に基づいて、意見文を評価してください</item>
+        <item order= "8-4" id="mobilePresortCompletedLabel">評価済みの意見文</item>
+        <item order= "8-5" id="mobilePresortAssignLeft">自分の考えと異なる</item>
+        <item order= "8-6" id="mobilePresortAssignRight">自分の考えに近い</item>
+        <item order= "8-7" id="mobilePresortRedoModalHead">意見文の再評価</item>
+        <item order= "8-8" id="mobilePresortRedoModalConfirmButton">確定</item>
+        <item order= "8-9" id="mobilePresortEvaluationsComplete">{{{div}}}{{{b}}}すべての意見文の評価が完了しました。{{{/b}}}{{{br /}}}{{{br /}}}意見文を見直し、評価内容を確認してください。{{{br /}}}{{{br /}}}{{{div}}}</item>
+        <item order= "8-10" id="mobilePresortFinishedModalHead">ステップ 1 / 5{{{br /}}}意見文の評価</item>
+        <item order= "8-11" id="mobilePresortFinishedModalText">評価が完了しました。{{{br/}}}{{{br/}}}{{{b}}}意見文を見直し{{{/b}}}、評価内容を確認してください。{{{br /}}}{{{br /}}}変更したい場合は、意見文の左にある再評価アイコンをタップしてください。{{{br /}}}{{{br /}}}すべての評価に納得できたら、画面右下の{{{b}}}「次へ」ボタン{{{/b}}}をタップしてください。</item>
+        <item order= "8-12" id="mobilePresortPreventNavModalHead">次へ進めません</item>
+        <item order= "8-13" id="mobilePresortPreventNavModalText">すべての評価を完了してから、次のステップに進んでください。</item>      
+        <item order= "8-14" id="mobilePresortProcessCompleteMessage">評価が完了しました。{{{br/}}}{{{br/}}}画面右下の「次へ」ボタンをタップして、次のステップに進んでください。</item>      
+             
+
+        <!-- 9. THINNING -->
+        <item order= "9-1" id="thinningHelpModalHead">評価の絞り込み</item>
+         <item order= "9-2" id="thinningHelpModalText">前のステップで評価した意見文をもう一度確認してください。ご自身の考えを最もよく表しているものを選んでください。</item>
+         <item order= "9-3" id="thinPageTitle">評価の絞り込み</item>
+         <item order= "9-4" id="thinPageSubmitButton">送信</item>
+         <item order= "9-5" id="numStatementsToSelect">選択する意見文の数</item>
+         <item order= "9-6" id="currentlySelectedNumber">現在の選択数</item>
+         <item order= "9-7" id="initialInstructionPart1">以下は前のステップで肯定的に評価した意見文です。その中から、{{{mark}}}{{{b}}}最も賛成するもの{{{/b}}}{{{/mark}}}を指定された数だけ選んでください。</item>
+         <item order= "9-8" id="initialInstructionPart2">次に、残りの中からご自身の考えに{{{mark}}}最も近い{{{/mark}}}意見文を選んでください。</item>
+         <item order= "9-9" id="initialInstructionPart3">「送信」ボタンをクリックすると、次の意見文のグループが表示されます。</item>
+         <item order= "9-10" id="initialInstructionPartNeg1">以下は前のステップで否定的に評価した意見文です。その中から、ご自身の考えと{{{mark}}}{{{b}}}最も異なるもの{{{/b}}}{{{/mark}}}を選んでください。</item>
+         <item order= "9-11" id="initialInstructionPartNeg2">次に、残りの中からご自身の考えと{{{mark}}}最も異なる{{{/mark}}}意見文を選んでください。</item>
+         <item order= "9-12" id="finalInstructions">評価の絞り込みが完了しました。{{{br /}}}{{{br /}}}残りの意見文は自動的に配置されました。次のステップで、すべての意見文の配置を確認してください。{{{br /}}}{{{br /}}}画面右下の「次へ」ボタンをクリックして、次のステップに進んでください。</item>
+         <item order= "9-13" id="thinningPreventNavModalHead">次へ進めません</item>
+         <item order= "9-14" id="thinningPreventNavModalText">評価の絞り込みを完了してから、次のステップに進んでください。</item>
+         
+        <!-- 10. MOBILE THINNING -->
+        <item order="10-1" id="mobileThinHelpModalHead">ステップ 2 / 5{{{br/}}}評価の絞り込み</item>
+        <item order="10-2" id="mobileThinHelpModalText">このステップでは、前のステップで行った評価をさらに絞り込みます。{{{br/}}}{{{br/}}}{{{b}}}意見文をよく確認{{{/b}}}してください。{{{br/}}}{{{br/}}}まず、ご自身の考えに{{{b}}}最も近い{{{/b}}}ものを選んでいただきます。{{{br/}}}{{{br/}}}次に、ご自身の考えと{{{b}}}最も異なる{{{/b}}}ものを選んでいただきます。{{{br/}}}{{{br/}}}{{{b}}}意見文を選択する{{{/b}}}には、その意見文の枠をタップしてください。意見文の色が黄色に変わります。{{{br/}}}{{{br/}}}{{{b}}}指定された数{{{/b}}}の意見文を選択すると、{{{b}}}「送信」{{{/b}}}ボタンが{{{b}}}青色{{{/b}}}に変わります。「送信」ボタンをタップして、次の手順に進んでください。{{{br/}}}{{{br/}}}「送信」ボタンをタップする前に、すべての意見文を確認できるよう、必要に応じて{{{b}}}下にスクロール{{{/b}}}してください。{{{br/}}}{{{br/}}}比較しやすくするために、意見文の右側または左側の上下矢印をタップして、{{{b}}}表示順を変更{{{/b}}}できます。{{{br/}}}{{{br/}}}{{{center}}}{{{br /}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/upDownArrows.svg?raw=true&quot; width=&quot;250&quot;/}}}{{{/center}}}{{{br /}}}{{{br /}}}また、{{{b}}}選択した意見文をまとめてリストの先頭に移動{{{/b}}}するには、{{{b}}}長押し{{{/b}}}（約1秒）操作を行います。意見文の{{{b}}}右側{{{/b}}}にある矢印を長押ししてください。{{{br /}}}{{{br /}}}{{{center}}}{{{br /}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/longPressArrow.svg?raw=true&quot; width=&quot;250&quot;/}}}{{{/center}}}{{{br /}}}{{{br /}}}この説明をもう一度確認するには、メイン画面上部の「?」ボタンをタップしてください。{{{br /}}}{{{br /}}}{{{center}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/helpSymbol.png?raw=true&quot; width=&quot;30&quot;/}}}</item>
+        <item order="10-3" id="mobileThinConditionsOfInstruction">評価の絞り込み</item>
+        <item order="10-4" id="mobileThinSelectedText">選択済み</item>
+        <item order="10-5" id="mobileThinSubmitButtonText">送信</item>
+        <item order="10-6" id="mobileGuidanceModalRight1Header">ステップ 2 / 5{{{br/}}}評価の絞り込み</item>
+        <item order="10-7" id="mobileGuidanceModalRight1Text">このステップはいくつかの手順に分かれています。{{{br/}}}{{{br/}}}手順1：{{{b}}}肯定的に評価した{{{/b}}}すべての意見文を確認し、{{{b}}}ご自身の考えに最も近いもの{{{/b}}}を選んでください。{{{br/}}}{{{br/}}}すべての意見文を確認するには、下に{{{b}}}スクロール{{{/b}}}する必要がある場合があります。</item>
+        <item order="10-8" id="mobileGuidanceModalLeft1Header">ステップ 2 / 5{{{br/}}}評価の絞り込み</item>
+        <item order="10-9" id="mobileGuidanceModalLeft1Text">手順2：次に、否定的に評価したすべての意見文を確認し、{{{b}}}選択{{{/b}}}してください。選ぶのは、ご自身の考えと{{{b}}}最も異なるもの{{{/b}}}です。{{{br/}}}{{{br/}}}すべての意見文を確認するには、{{{b}}}下にスクロール{{{/b}}}する必要がある場合があります。</item>
+        <item order="10-10" id="mobileGuidanceModalRight2Header">ステップ 2 / 5{{{br/}}}評価の絞り込み</item>
+        <item order="10-11" id="mobileGuidanceModalRight2Text">次に、{{{b}}}肯定的に評価した{{{/b}}}残りの意見文を再度確認し、{{{b}}}次に選ぶグループ{{{/b}}}として{{{b}}}ご自身の考えに最も近いもの{{{/b}}}を選んでください。</item>
+        <item order="10-12" id="mobileGuidanceModalLeft2Header">ステップ 2 / 5{{{br/}}}評価の絞り込み</item>
+        <item order="10-13" id="mobileGuidanceModalLeft2Text">次に、{{{b}}}否定的に評価した{{{/b}}}残りの意見文を再度確認し、{{{b}}}選択{{{/b}}}を続けてください。{{{b}}}次のグループ{{{/b}}}には{{{b}}}ご自身の考えと最も異なるもの{{{/b}}}を選んでください。</item>
+        <item order="10-14" id="mobileThinScrollBottomModalHead">まだ確定できません</item>
+        <item order="10-15" id="mobileThinScrollBottomModalText">選択内容を送信する前に、画面の一番下までスクロールし、すべての意見文を確認してください。</item>
+        <item order="10-16" id="moveTopMobileHead">移動の確認</item>
+        <item order="10-17" id="moveAllTopMobileText">選択した意見文をすべてリストの先頭に移動しますか？</item>
+        <item order="10-18" id="moveTopMobileButtonOK">はい</item>
+        <item order="10-19" id="mobileThinPreventNavModalHead">次へ進めません</item>
+        <item order="10-20" id="mobileThinPreventNavModalText">評価の絞り込みを完了してから、次の画面に進んでください。</item>
+        <item order="10-21" id="mobileThinProcessCompleteMessage">評価の絞り込みが完了しました。{{{br/}}}{{{br/}}}画面右下の「次へ」ボタンをタップして、次のステップに進んでください。</item>
+ 
+        <!-- 11. SORT -->
+        <item order="11-1" id="sortHelpModalHead">ステップ 3 / 5</item>
+        <item order="11-2" id="sortHelpModalText">このステップでは、画面上部にある研究者の指示に従って、ご自身の考えに合う列へ意見文のカードをドラッグしてください。{{{br/}}}{{{br/}}}意見文の位置を変更するには、カードを希望する列へドラッグしてください。{{{br/}}}{{{br/}}}各列に配置できる意見文の数には上限があります。列の背景がオレンジ色になった場合、その列の意見文が多すぎます。列の色が元に戻るまで、意見文を隣の列へ移動してください。{{{br/}}}{{{br/}}}画面下部の「+」「-」ボタンで、意見文の文字サイズとカードの高さを調整できます。</item>
+        <item order="11-3"  id="sortAgreement">賛成</item>
+        <item order="11-4" id="sortDisagreement">反対</item>
+        <item order="11-5" id="condOfInst">今学期にiPadを使用した経験に基づいて、カードを並べ替えてください</item>
+        <item order="11-6" id="sortOverloadedColumnModalHead">次へ進めません</item>
+        <item order="11-7" id="sortOverloadedColumnModalText">意見文が多すぎる列があります（オレンジ色の破線で囲まれています）。すべての列の意見文が指定された数になるように、配置を調整してください。</item>
+
+        <!-- 12. MOBILE SORT -->
+        <item order="12-1" id="mobileSortHelpModalHead">ステップ 3 / 5{{{br/}}}意見文の最終順位付け</item>
+        <item order="12-2" id="mobileSortHelpModalText">これまでの評価に基づいて、意見文に順位が付けられています。{{{br/}}}{{{br/}}}ご自身の考えに最も近い意見文は、表示領域の上部にある濃い緑色のグループに配置されています。{{{br /}}}{{{center}}}{{{br /}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/GroupColors.png?raw=true&quot; width=&quot;150&quot;/}}}{{{/center}}}{{{br /}}}ご自身の考えと最も異なる意見文は、リスト下部の濃い赤色のグループに配置されています。{{{br/}}}{{{br/}}}すべての意見文を確認するには、{{{b}}}下にスクロール{{{/b}}}してください。{{{br/}}}{{{br/}}}{{{b}}}順位を確認し{{{/b}}}、並び順が{{{b}}}ご自身の考えを正確に反映する{{{/b}}}ように、必要に応じて変更してください。{{{br/}}}{{{br/}}}{{{mark}}}このステップは調査の中で最も重要です。意見文の順位をよく確認し、必要に応じて位置を変更してください。{{{/mark}}}{{{br/}}}{{{br/}}}{{{b}}}隣り合う意見文の位置を入れ替える{{{/b}}}には、意見文の右側または左側にある上下矢印をタップしてください。{{{br /}}}{{{br /}}}{{{center}}}{{{br /}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/sortUpDownArrows.svg?raw=true&quot; width=&quot;250&quot;/}}}{{{/center}}}{{{br /}}}{{{br /}}}{{{b}}}離れた位置にある意見文を入れ替える{{{/b}}}には、入れ替えたい2つの意見文の枠をタップして選択してください（色が黄色に変わります）。入れ替えの確認メッセージが自動的に表示されます。{{{br/}}}{{{br /}}}{{{center}}}{{{br /}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/sortSwap.svg?raw=true&quot; width=&quot;250&quot;/}}}{{{/center}}}{{{br /}}}{{{br/}}}「入れ替え」ボタンをタップすると確定します。「キャンセル」ボタンをタップすると、元の位置のままになります。{{{br/}}}{{{br/}}}すべての意見文の順位に納得できたら、画面右下の「次へ」ボタンをタップしてください。{{{br/}}}{{{br/}}}この説明をもう一度確認するには、メイン画面上部の「?」ボタンをタップしてください。{{{br /}}}{{{br /}}}{{{center}}}{{{img src=&quot;https://github.com/shawnbanasick/quince/blob/development/src/assets/helpSymbol.png?raw=true&quot; width=&quot;30&quot;/}}}</item>
+        <item order="12-3" id="mobileSortConditionsOfInstruction">授業でiPadを使用した経験に基づいて、意見文の順位を決めてください</item>
+        <item order="12-4" id="mobileSortScrollBottomModalHead">次へ進めません</item>
+        <item order="12-5" id="mobileSortScrollBottomModalText">画面の一番下までスクロールして、すべての意見文の順位を確認してから次のステップに進んでください。</item>
+        <item order="12-6" id="mobileSortSwapModalHead">意見文の順位を入れ替えますか？</item>
+        <item order="12-7" id="mobileSortSwapModalConfirmButton">入れ替え</item>
+        <item order="12-8" id="mobileSortSwapModalSuccessMessage">意見文の位置を入れ替えました。</item>
+
+       <!-- 13. POSTSORT: comments - only displayed if showStep3 = TRUE in config.xml -->
+       <item order="13-1" id="postsortModalHead">ステップ 4 / 5</item>
+       <item order="13-2" id="postsortModalText">画面下部の「+」「-」ボタンで、意見文の文字サイズやカードの高さを調整できます。{{{br/}}}{{{br/}}}</item>
+       <item order="13-3" id="postsortHeader">順位付け後のコメント</item>
+       <item order="13-4" id="postsortInstructions">{{{h3}}}これらの意見文について、ご自身の考えを詳しくお聞かせください。{{{/h3}}}</item>
+        <item order="13-5" id="placeholder">クリックしてコメントを入力</item>
+        <item order="13-6" id="postsortPlacedOn">配置スコア：</item>
+        <item order="13-7" id="postsortAgreement">賛成側に配置</item>
+        <item order="13-8" id="postsortDisagreement">反対側に配置</item>
+        <item order="13-9" id="postsortBackButtonText">戻る</item>
+        <item order="13-10" id="postsortPreventNavModalHead">次へ進めません</item>
+        <item order="13-11" id="postsortPreventNavModalText">すべてのカードにコメントを入力してから、次のステップに進んでください。</item>
+
+
+       <!-- 14. MOBILE POSTSORT: comments - only displayed if showStep3 = TRUE in config.xml -->
+       <item order="14-1" id="mobilePostsortHelpModalHead">ステップ 4 / 5{{{br/}}}順位付け後のコメント</item>
+       <item order="14-2" id="mobilePostsortHelpModalText">これらの意見文の順位付けについて、コメントを入力してください。</item>
+       <item order="14-3" id="mobilePostsortSortbarText">順位付け後のコメント</item>
+       <item order="14-4" id="mobilePostsortPlaceholder">タップしてコメントを入力</item>
+       <item order="14-5" id="mobilePostsortPreventNavModalHead">次へ進めません</item>
+       <item order="14-6" id="mobilePostsortPreventNavModalText">すべての意見文にコメントを入力してから、次のステップに進んでください。</item>
+       
+        <!-- 15. SURVEY: Additional questions, only displayed if showStep4 == TRUE -->
+        <item order="15-1" id="surveyModalHead">ステップ 5 / 5</item>
+        <item order="15-2" id="surveyModalText">最後に、ご自身に関する以下の質問にお答えください。質問の見出しに「*」が付いている項目は必須です。{{{br/}}}{{{br/}}}</item>
+        <item order="15-3" id="surveyHeader">順位付け後のアンケート</item>
+        <item order="15-4" id="surveyPreventNavModalHead">次へ進めません</item>
+        <item order="15-5" id="surveyPreventNavModalText">必須項目（黄色の枠で囲まれた質問）に回答してから、次のステップに進んでください。</item>
+
+        <!-- 16. MOBILE SURVEY: Additional questions, only displayed if showStep4 == true -->
+        <item order="16-1" id="mobileSurveyHelpModalHead">ステップ 5 / 5{{{br/}}}順位付け後のアンケート</item>
+        <item order="16-2" id="mobileSurveyHelpModalText">ご自身に関する以下の質問にお答えください。{{{br /}}}{{{br /}}}一部の質問は、最終ステップに進む前に回答が必要な場合があります。</item>
+
+        <!-- 17. SUBMIT -->
+        <item order="17-1" id="btnTransfer">データ送信</item>
+        <item order="17-2" id="transferHead">最終ステップ</item>
+        <item order="17-3" id="transferTextAbove">{{{h1}}}送信準備完了{{{/h1}}}{{{br/}}}{{{br/}}}{{{h2}}}「データ送信」ボタンをクリックして、回答結果を送信してください。{{{/h2}}}</item>
+        <item order="17-4" id="transferTextBelow">サーバーへのデータ送信が完了したことを知らせるメッセージが表示されるまでお待ちください。</item>
+        <item order="17-5" id="transferOkModalHeader">送信完了 ― データがサーバーに送信されました</item>   
+        <item order="17-6" id="transferOkModalText">Quinceをご利用いただき、ありがとうございます！{{{br/}}}{{{br/}}}ブラウザーのタブを閉じていただいて構いません。</item>
+        <item order="17-7" id="transferFailModalHeader">サーバーへの接続に失敗しました</item>   
+        <item order="17-8" id="transferFailModalText">しばらくしてから、もう一度お試しください。</item>   
+        <item order="17-9" id="fallbackMessage">データの送信に失敗しました。回答結果をダウンロードし、メールに添付してken.q.tools@gmail.comまでお送りください。ご協力ありがとうございます。</item>   
+        <item order="17-10" id="btnDownload">ダウンロード</item>   
+        <item order="17-11" id="fallbackMessage1">お使いの端末がインターネットに接続されていないようです。インターネットに再接続し、もう一度「データ送信」ボタンを押してください。</item>
+        <item order="17-12" id="fallbackMessage2">お使いの端末はまだインターネットに接続されていないようです。別の送信方法をご利用ください。データの再送信は行われていません。</item>
+        <item order="17-13" id="goodbyeMessage">{{{div}}}ご協力ありがとうございました！{{{/div}}}{{{br/}}}{{{div}}}ブラウザーのタブを閉じていただいて構いません。{{{/div}}}</item>   
+
+        <!-- 18. MOBILE SUBMIT -->
+        <item order="18-1" id="mobileSortTitleBar">データ送信</item>
+
+        <!-- 19. EMAIL -->
+        <item order="19-1" id="checkInternetMessage">*** エラー：送信失敗 *** {{{br/}}}インターネット接続を確認し、もう一度「データ送信」ボタンをクリックしてください。</item>
+        <item order="19-2" id="unableToConnect">データベースサーバーに接続できません</item>  
+        <item order="19-3" id="submitFailMessage2">まず、下のボタンを使って回答結果をクリップボードにコピーしてください。</item>  
+        <item order="19-4" id="clipboardResults">Step 1. 回答結果をコピー</item>  
+        <item order="19-5" id="copiedText">コピーしました！</item>  
+        <item order="19-6" id="submitFailMessage">次に、下のボタンをクリックしてメールアプリを開き、回答結果をメールの本文に貼り付けてください。</item>  
+        <item order="19-7" id="btnTransferEmail">2. メールアプリを開く</item>
+        <item order="19-8" id="submitFailMessage3">メールを送信した後、バックアップとして回答結果をパソコンにダウンロードしてください。</item>  
+        <item order="19-9" id="downloadResultsButtonText">回答結果をダウンロード</item>  
+        <item order="19-10" id="emailSubjectText">Quince Qソート結果</item>
+        <item order="19-11" id="alternativeMethod1">別の方法 1</item>
+        <item order="19-12" id="recoveryShareStep1">ステップ1：メールアドレスをコピー</item>
+        <item order="19-13" id="recoveryCopyEmail">メールアドレスをコピー</item>
+        <item order="19-14" id="recoveryEmailCopied">メールアドレスをコピーしました。</item>
+        <item order="19-15" id="submissionUncertainHeading">送信を確認できません</item>
+        <item order="19-16" id="recoveryUncertainNotice">回答結果のコピーを保存してください。重複を避けるため、再送信する前に研究者にご確認ください。</item>
+        <item order="19-17" id="recoveryIntro">回答結果をスマートフォンに保存してください。その後、下の別の方法から1つを選び、もう一度だけ送信をお試しください。</item>
+        <item order="19-18" id="recoveryNoResults">回答結果を復旧用に準備できませんでした。このページを開いたまま、研究者にご連絡ください。</item>
+        <item order="19-19" id="recoveryDownloadRequested">ダウンロードを開始しました。回答結果のファイルが保存されたことを確認してください。</item>
+        <item order="19-20" id="downloadRecoveryError">回答結果をダウンロードできません。別の方法をご利用ください。</item>
+        <item order="19-21" id="recoverySendEmail">回答結果をメールで送信</item>
+        <item order="19-22" id="recoveryPrefilledEmailHint">回答結果が入力されたメールの下書きが開きます。内容を確認して送信してください。</item>
+        <item order="19-23" id="recoveryShareStep2">ステップ2：共有ボタンをタップ</item>
+        <item order="19-24" id="recoveryShareFile">回答結果ファイルを共有</item>
+        <item order="19-25" id="recoveryShareStepsHint">メールアプリを選び、コピーしたアドレスを宛先欄に貼り付けて、回答結果ファイルを添付したメールを送信してください。ファイルを端末に保存することもできます。</item>
+        <item order="19-26" id="recoveryShareHint">メールアプリを選んで回答結果ファイルを添付するか、ファイルを端末に保存してください。</item>
+        <item order="19-27" id="recoveryShareReturned">共有の操作を行いました。ファイルが保存されたか、メールが送信されたかをご確認ください。</item>
+        <item order="19-28" id="recoveryShareError">ファイルを共有できません。回答結果をコピーするか、ダウンロードしてください。</item>
+        <item order="19-29" id="alternativeMethod2">別の方法 2</item>
+        <item order="19-30" id="recoveryResultsCopied">すべての回答結果をコピーしました。メールの下書きに貼り付けられます。</item>
+        <item order="19-31" id="recoveryOpenEmail">Step 2. メールの下書きを開く</item>
+        <item order="19-32" id="recoveryPasteHint">先に回答結果をコピーしてから下書きを開き、本文に貼り付けて送信してください。</item>
+        <item order="19-33" id="recoveryEmailOpened">メールの下書きが開いた場合は、内容を確認して送信してください。開かない場合は、回答結果の共有、コピー、またはダウンロードをお試しください。</item>
+        <item order="19-34" id="invalidResearcherEmail">研究者の有効なメールアドレスが設定されていません。回答結果を保存してください。</item>
+        <item order="19-35" id="recoveryEmailUnavailable">メールの下書きを作成できませんでした。研究者のメールアドレスを使い、別の方法で送信してください。</item>
+        <item order="19-36" id="recoveryKeepPageOpen">回答結果の送信または保存が完了するまで、このページを閉じないでください。</item>
+
+        <!-- 20. LINKING -->
+        <item order="20-1" id="linkedProjectMessage">ボタンをクリックして、次のQソートを開始してください。</item>   
+         <item order="20-2" id="linkedProjectBtnMessage">次のQソートを開始</item>   
+
+        <!-- 21. LOCAL DATA COLLECTION -->  
+        <item order="21-1" id="localHeader">オフラインQソート管理画面</item>
+        <item order="21-2" id="partIdText">参加者名</item>
+        <item order="21-3" id="usercodeText">ユーザーコード</item>
+        <item order="21-4" id="localStartButtonText">Qソートを開始</item>
+        <item order="21-5" id="localDeleteButtonText">削除</item>
+        <item order="21-6" id="localDownloadButtonText">Qソートデータをファイルに保存</item>
+        <item order="21-7" id="storedQsortsHeaderText">保存済みのQソート</item>
+        <item order="21-8" id="localDeleteModalHead">ブラウザーに保存されたデータを削除しますか？</item>
+        <item order="21-9" id="localDeleteModalText">現在ブラウザーに保存されている参加者のQソートデータを削除します。通常、この操作は新しいプロジェクトを開始する場合にのみ行います。{{{br}}}{{{br}}}{{{b}}}注意：削除したデータは復元できません。{{{/b}}}{{{br}}}{{{br}}}{{{center}}}{{{/center}}}</item>
+        <item order="21-10" id="localParticipantsText">参加者</item>
+        <item order="21-11" id="localSaveDataButton">参加者データをブラウザーに保存</item>
+        <item order="21-12" id="localSubmitSuccessModalHeader">保存完了</item>
+        <item order="21-13" id="localSubmitSuccessModalText">参加者のQソートデータがブラウザーに保存されました</item>
+        <item order="21-14" id="localSaveBeforeDeleteModalHeader">削除できません</item>
+        <item order="21-15" id="localSaveBeforeDeleteModalText">削除する前に、Qソートデータをファイルに保存してください。</item>
+        <item order="21-16" id="returnToLocalPanelButtonText">管理画面へ戻る</item>
+
+   </language>

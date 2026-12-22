@@ -12,8 +12,7 @@ import SubmitButtonEmail from "./SubmitButtonEmail";
 
 const getLangObj = (state) => state.langObj;
 const getSetTransmittingData = (state) => state.setTransmittingData;
-const getSetCheckInternetConnection = (state) =>
-  state.setCheckInternetConnection;
+const getSetCheckInternetConnection = (state) => state.setCheckInternetConnection;
 const getConfigObj = (state) => state.configObj;
 const getSetDisplayGoodbyeMessage = (state) => state.setDisplayGoodbyeMessage;
 const getSetDisplayBelowButtonText = (state) => state.setDisplayBelowButtonText;
@@ -31,27 +30,21 @@ const getSubmissionIdentity = (participantRandomId, tableId) => ({
 });
 
 const sameIdentity = (record, identity) =>
-  record?.participantRandomId === identity.participantRandomId &&
-  record?.tableId === identity.tableId;
+  record?.participantRandomId === identity.participantRandomId && record?.tableId === identity.tableId;
 
 const readSubmissionRecord = (identity, storage = localStorage) => {
   const raw = storage.getItem(SUBMISSION_RECORD_KEY);
   if (raw === null) return null;
   const record = JSON.parse(raw);
   if (!sameIdentity(record, identity)) return null;
-  if (
-    !["pending", "confirmed", "uncertain", "rejected"].includes(record.state)
-  ) {
+  if (!["pending", "confirmed", "uncertain", "rejected"].includes(record.state)) {
     throw new Error("Invalid submission record");
   }
   return record;
 };
 
 const writeSubmissionRecord = (identity, state, storage = localStorage) => {
-  storage.setItem(
-    SUBMISSION_RECORD_KEY,
-    JSON.stringify({ ...identity, state }),
-  );
+  storage.setItem(SUBMISSION_RECORD_KEY, JSON.stringify({ ...identity, state }));
 };
 
 // A late response from an old participant must not overwrite a newer
@@ -75,8 +68,7 @@ const classifySubmissionFailure = (error) => {
   if (status === 429) {
     return {
       kind: "rejected",
-      message:
-        "The results service is busy. Please wait a moment before trying again.",
+      message: "The results service is busy. Please wait a moment before trying again.",
       retryable: true,
     };
   }
@@ -97,11 +89,7 @@ const classifySubmissionFailure = (error) => {
   };
 };
 
-const SubmitResultsButtonBaserow = ({
-  results,
-  participantRandomId,
-  setShowText,
-}) => {
+const SubmitResultsButtonBaserow = ({ results, participantRandomId, setShowText }) => {
   const langObj = useSettingsStore(getLangObj);
   const configObj = useSettingsStore(getConfigObj);
   const setTransmittingData = useStore(getSetTransmittingData);
@@ -120,9 +108,12 @@ const SubmitResultsButtonBaserow = ({
   const frozenPayloadRef = useRef(null);
 
   const tableId = getTableId(configObj?.baserowDatabaseIdNumber);
-  const sessionId =
-    participantRandomId || localStorage.getItem("randomId") || "";
+  const sessionId = participantRandomId || localStorage.getItem("randomId") || "";
   const identity = getSubmissionIdentity(sessionId, tableId);
+
+  const btnTransferText = ReactHtmlParser(decodeHTML(langObj.btnTransfer ?? "")) || "";
+  const fallbackMessage1 = ReactHtmlParser(decodeHTML(langObj.fallbackMessage1 ?? "")) || "";
+  const fallbackMessage2 = ReactHtmlParser(decodeHTML(langObj.fallbackMessage2 ?? "")) || "";
 
   const updateGlobalState = (transmitting, warning) => {
     // Preserve existing Zustand flags for other parts of the application.
@@ -150,11 +141,7 @@ const SubmitResultsButtonBaserow = ({
       setCheckInternetConnection(false);
       setDisplayBelowButtonText(false);
     };
-  }, [
-    setTransmittingData,
-    setCheckInternetConnection,
-    setDisplayBelowButtonText,
-  ]);
+  }, [setTransmittingData, setCheckInternetConnection, setDisplayBelowButtonText]);
 
   useEffect(() => {
     // The parent keys this component by randomId. Treat a table change
@@ -169,9 +156,7 @@ const SubmitResultsButtonBaserow = ({
     try {
       if (!sessionId || !tableId) {
         setStatus("fallback");
-        setMessage(
-          "The submission configuration is incomplete. Please contact the researcher.",
-        );
+        setMessage("The submission configuration is incomplete. Please contact the researcher.");
         setShowText?.(false);
         return;
       }
@@ -186,9 +171,7 @@ const SubmitResultsButtonBaserow = ({
       }
       if (record?.state === "pending" || record?.state === "uncertain") {
         setStatus("uncertain");
-        setMessage(
-          "A previous upload could not be confirmed. Please contact the researcher before sending again.",
-        );
+        setMessage("A previous upload could not be confirmed. Please contact the researcher before sending again.");
         setShowText?.(false);
         return;
       }
@@ -226,18 +209,11 @@ const SubmitResultsButtonBaserow = ({
       payload = frozenPayloadRef.current ?? JSON.parse(JSON.stringify(results));
       frozenPayloadRef.current = payload;
     } catch {
-      showFallback(
-        "fallback",
-        "The results could not be prepared. Please contact the researcher.",
-        results,
-      );
+      showFallback("fallback", "The results could not be prepared. Please contact the researcher.", results);
       return;
     }
 
-    const token =
-      typeof configObj?.baserowToken === "string"
-        ? configObj.baserowToken.trim()
-        : "";
+    const token = typeof configObj?.baserowToken === "string" ? configObj.baserowToken.trim() : "";
 
     if (!sessionId || !tableId || !token) {
       showFallback(
@@ -278,13 +254,15 @@ const SubmitResultsButtonBaserow = ({
         if (offlineAttemptRef.current >= MAX_OFFLINE_ATTEMPTS) {
           showFallback(
             "fallback",
-            "Your device still appears to be offline. Please use the alternative submission option. No new upload was attempted.",
+            fallbackMessage2 ||
+              "Your device still appears to be offline. Please use the alternative submission option. No new upload was attempted.",
             payload,
           );
         } else {
           setStatus("error");
           setMessage(
-            "Your device appears to be offline. Please reconnect to the internet and press Submit again.",
+            fallbackMessage1 ||
+              "Your device appears to be offline. Please reconnect to the internet and press 'Submit Data' again.",
           );
           updateGlobalState(false, true);
         }
@@ -338,10 +316,7 @@ const SubmitResultsButtonBaserow = ({
     } catch (error) {
       const failure = classifySubmissionFailure(error);
       try {
-        finishSubmissionRecord(
-          identity,
-          failure.kind === "rejected" ? "rejected" : "uncertain",
-        );
+        finishSubmissionRecord(identity, failure.kind === "rejected" ? "rejected" : "uncertain");
       } catch {
         // Retain the pending status if a record cannot be updated.
       }
@@ -350,10 +325,7 @@ const SubmitResultsButtonBaserow = ({
       attemptRef.current += 1;
       if (failure.kind === "uncertain") {
         showFallback("uncertain", failure.message, payload);
-      } else if (
-        !failure.retryable ||
-        attemptRef.current >= MAX_REJECTED_ATTEMPTS
-      ) {
+      } else if (!failure.retryable || attemptRef.current >= MAX_REJECTED_ATTEMPTS) {
         showFallback("fallback", failure.message, payload);
       } else {
         setStatus("error");
@@ -367,8 +339,6 @@ const SubmitResultsButtonBaserow = ({
     }
   };
 
-  const btnTransferText =
-    ReactHtmlParser(decodeHTML(langObj.btnTransfer ?? "")) || "";
   const canSubmit = status === "idle" || status === "error";
   const showAlternative = status === "fallback" || status === "uncertain";
 
@@ -376,16 +346,9 @@ const SubmitResultsButtonBaserow = ({
     <>
       <PromptUnload />
       {["checking", "submitting"].includes(status) ? (
-        <TransmittingSpin
-          role="status"
-          aria-label="Preparing or sending results"
-        />
+        <TransmittingSpin role="status" aria-label="Preparing or sending results" />
       ) : canSubmit ? (
-        <StyledSubmitDataButton
-          type="button"
-          onClick={handleClick}
-          disabled={!canSubmit}
-        >
+        <StyledSubmitDataButton type="button" onClick={handleClick} disabled={!canSubmit}>
           {btnTransferText}
         </StyledSubmitDataButton>
       ) : null}
@@ -394,9 +357,7 @@ const SubmitResultsButtonBaserow = ({
 
       {showAlternative && (
         <DownloadEmailFallback>
-          <SubmitButtonEmail
-            results={fallbackResults ?? frozenPayloadRef.current ?? results}
-          />
+          <SubmitButtonEmail results={fallbackResults ?? frozenPayloadRef.current ?? results} />
         </DownloadEmailFallback>
       )}
     </>
@@ -421,8 +382,7 @@ const StyledSubmitDataButton = styled.button`
   justify-content: center;
   margin-top: 30px;
   margin-bottom: 20px;
-  background-color: ${({ theme, active }) =>
-    active ? theme.secondary : theme.primary};
+  background-color: ${({ theme, active }) => (active ? theme.secondary : theme.primary)};
 
   &:hover {
     background-color: ${({ theme }) => theme.secondary};
