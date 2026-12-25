@@ -181,9 +181,9 @@
         <item order="16-2" id="mobileSurveyHelpModalText">Please answer these background questions. {{{br /}}}{{{br /}}}Some of the questions may require that you provide an answer before you can go to the final step.</item>
 
         <!-- 17. SUBMIT -->
-        <item order="17-1" id="btnTransfer">Submit Data</item>
-        <item order="17-2" id="transferHead">Final Step</item>
-        <item order="17-3" id="transferTextAbove">{{{h1}}}Ready to Submit{{{/h1}}}{{{br/}}}{{{br/}}} {{{h2}}}Please click the &quot;Submit Data&quot; button to transmit your results.{{{/h2}}}</item>
+        <item order="17-1" id="transferHead">Final Step</item>
+        <item order="17-2" id="transferTextAbove">{{{h1}}}Ready to Submit{{{/h1}}}{{{br/}}}{{{br/}}} {{{h2}}}Please click the &quot;Submit Data&quot; button to transmit your results.{{{/h2}}}</item>
+        <item order="17-3" id="btnTransfer">Submit Data</item>
         <item order="17-4" id="transferTextBelow">Please wait for the confirmation message that indicates your data have been sent to the server successfully.</item>
         <item order="17-5" id="transferOkModalHeader">Success - The data have been sent to the server.</item>   
         <item order="17-6" id="transferOkModalText">Thank you for using Quince!{{{br/}}}{{{br/}}}You can now close your browser tab.</item>

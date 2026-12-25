@@ -181,9 +181,9 @@
         <item order="16-2" id="mobileSurveyHelpModalText">ご自身に関する以下の質問にお答えください。{{{br /}}}{{{br /}}}一部の質問は、最終ステップに進む前に回答が必要な場合があります。</item>
 
         <!-- 17. SUBMIT -->
-        <item order="17-1" id="btnTransfer">データ送信</item>
-        <item order="17-2" id="transferHead">最終ステップ</item>
-        <item order="17-3" id="transferTextAbove">{{{h1}}}送信準備完了{{{/h1}}}{{{br/}}}{{{br/}}}{{{h2}}}「データ送信」ボタンをクリックして、回答結果を送信してください。{{{/h2}}}</item>
+        <item order="17-1" id="transferHead">最終ステップ</item>
+        <item order="17-2" id="transferTextAbove">{{{h1}}}送信準備完了{{{/h1}}}{{{br/}}}{{{br/}}}{{{h2}}}「データ送信」ボタンをクリックして、回答結果を送信してください。{{{/h2}}}</item>
+        <item order="17-3" id="btnTransfer">データ送信</item>
         <item order="17-4" id="transferTextBelow">サーバーへのデータ送信が完了したことを知らせるメッセージが表示されるまでお待ちください。</item>
         <item order="17-5" id="transferOkModalHeader">送信完了 ― データがサーバーに送信されました</item>   
         <item order="17-6" id="transferOkModalText">Quinceをご利用いただき、ありがとうございます！{{{br/}}}{{{br/}}}ブラウザーのタブを閉じていただいて構いません。</item>
