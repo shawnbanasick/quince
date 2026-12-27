@@ -30,7 +30,7 @@
 
    <!-- 2. DATABASE SETUP -->
    <!-- "setupTarget" options: baserow or local -->
-   <item order="2-a" id="baserowToken">9mai4vZoWKfizfMebLLwHYXXg2FvBgzt</item>
+   <item order="2-a" id="baserowToken">Nl27zh2uOlfgCOd22lgyCyVJx6yFOyPU</item>
    <item order="2-b" id="baserowDatabaseIdNumber">542139</item>
    <item order="2-c" id="emailAddress">ken.q.tools@gmail.com</item>
 

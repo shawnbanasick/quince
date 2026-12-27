@@ -96,7 +96,7 @@ export default function MobileSubmitButtonEmail({ results, participantRandomId, 
           type="text"
           content={email.address}
           compact={!canShare}
-          text={canShare ? lang.recoveryShareStep1 : lang.recoveryCopyEmail}
+          text={lang.recoveryShareStep1 || "Step 1: Copy email address"}
           successText={lang.recoveryEmailCopied}
         />
       </ClipboardControl>
@@ -122,7 +122,7 @@ export default function MobileSubmitButtonEmail({ results, participantRandomId, 
           {canDownload && (
             <DownloadGroup>
               <ActionButton type="button" onClick={handleDownload} disabled={downloadStatus === "downloading"}>
-                {renderText(lang.downloadResultsButtonText)}
+                {renderText(lang.mobileDownloadResultsButtonText)}
               </ActionButton>
               {downloadStatus === "requested" && (
                 <Helper role="status">{renderText(lang.recoveryDownloadRequested)}</Helper>
@@ -161,7 +161,7 @@ export default function MobileSubmitButtonEmail({ results, participantRandomId, 
                   <CopyToClipboardButton
                     type="text"
                     content={recovery.copyText}
-                    text={lang.clipboardResults}
+                    text={lang.mobileClipboardResults}
                     successText={lang.recoveryResultsCopied}
                   />
                 </ClipboardControl>

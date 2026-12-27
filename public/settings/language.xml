@@ -87,23 +87,22 @@
         <item order= "8-12" id="mobilePresortPreventNavModalHead">Navigation Disabled</item>
         <item order= "8-13" id="mobilePresortPreventNavModalText">Please finish the evaluations before going to the next stage.</item>      
         <item order= "8-14" id="mobilePresortProcessCompleteMessage">The evaluation process is complete. {{{br/}}}{{{br/}}} Please click on the &quot;Continue&quot; button on the bottom right side to go to the next stage.</item>      
-             
 
         <!-- 9. THINNING -->
         <item order= "9-1" id="thinningHelpModalHead">Refine Evaluations</item>
-         <item order= "9-2" id="thinningHelpModalText">Please look again at the statements you evaluated in the previous stage. Choose those which you feel are the best expression of your perspective.</item>
-         <item order= "9-3" id="thinPageTitle">Refine Your Evaluations</item>
-         <item order= "9-4" id="thinPageSubmitButton">Submit</item>
-         <item order= "9-5" id="numStatementsToSelect">Number of Statements to Select</item>
-         <item order= "9-6" id="currentlySelectedNumber">Current Number of Selected Statements</item>
-         <item order= "9-7" id="initialInstructionPart1">Below are the statements you rated positively in the previous step. Now, pick the number of statements that you {{{mark}}}{{{b}}}MOST AGREE{{{/b}}}{{{/mark}}}.</item>
-         <item order= "9-8" id="initialInstructionPart2">Next, continue to select the statements that are {{{mark}}}CLOSEST{{{/mark}}} to your perspective.</item>
-         <item order= "9-9" id="initialInstructionPart3">Another set of statements will appear on the screen after you click the &quot;Submit&quot; button.</item>
-         <item order= "9-10" id="initialInstructionPartNeg1">Below are the statements you rated positively in the previous step. Now, pick statements that {{{mark}}}{{{b}}}DIFFER THE MOST FROM YOUR PERSPECTIVE{{{/b}}}{{{/mark}}}.</item>
-         <item order= "9-11" id="initialInstructionPartNeg2">Next, continue to select the statements that {{{mark}}}DIFFER THE MOST{{{/mark}}} from your perspective.</item>
-         <item order= "9-12" id="finalInstructions">Refinement process complete. {{{br /}}}{{{br /}}}The remaining statements have been automatically allocated. In the next stage, please confirm the placements of ALL statements. {{{br /}}}{{{br /}}}Click on the &quot;Continue&quot; button on the bottom right side to begin the next stage.</item>
-         <item order= "9-13" id="thinningPreventNavModalHead">Navigation Disabled</item>
-         <item order= "9-14" id="thinningPreventNavModalText">Please finish refining your evaluations before going to the next step.</item>
+        <item order= "9-2" id="thinningHelpModalText">Please look again at the statements you evaluated in the previous stage. Choose those which you feel are the best expression of your perspective.</item>
+        <item order= "9-3" id="thinPageTitle">Refine Your Evaluations</item>
+        <item order= "9-4" id="thinPageSubmitButton">Submit</item>
+        <item order= "9-5" id="numStatementsToSelect">Number of Statements to Select</item>
+        <item order= "9-6" id="currentlySelectedNumber">Current Number of Selected Statements</item>
+        <item order= "9-7" id="initialInstructionPart1">Below are the statements you rated positively in the previous step. Now, pick the number of statements that you {{{mark}}}{{{b}}}MOST AGREE{{{/b}}}{{{/mark}}}.</item>
+        <item order= "9-8" id="initialInstructionPart2">Next, continue to select the statements that are {{{mark}}}CLOSEST{{{/mark}}} to your perspective.</item>
+        <item order= "9-9" id="initialInstructionPart3">Another set of statements will appear on the screen after you click the &quot;Submit&quot; button.</item>
+        <item order= "9-10" id="initialInstructionPartNeg1">Below are the statements you rated positively in the previous step. Now, pick statements that {{{mark}}}{{{b}}}DIFFER THE MOST FROM YOUR PERSPECTIVE{{{/b}}}{{{/mark}}}.</item>
+        <item order= "9-11" id="initialInstructionPartNeg2">Next, continue to select the statements that {{{mark}}}DIFFER THE MOST{{{/mark}}} from your perspective.</item>
+        <item order= "9-12" id="finalInstructions">Refinement process complete. {{{br /}}}{{{br /}}}The remaining statements have been automatically allocated. In the next stage, please confirm the placements of ALL statements. {{{br /}}}{{{br /}}}Click on the &quot;Continue&quot; button on the bottom right side to begin the next stage.</item>
+        <item order= "9-13" id="thinningPreventNavModalHead">Navigation Disabled</item>
+        <item order= "9-14" id="thinningPreventNavModalText">Please finish refining your evaluations before going to the next step.</item>
          
         <!-- 10. MOBILE THINNING -->
         <item order="10-1" id="mobileThinHelpModalHead">Step 2 of 5{{{br/}}}Refinement Process</item>
@@ -160,7 +159,6 @@
         <item order="13-10" id="postsortPreventNavModalHead">Navigation Disabled</item>
         <item order="13-11" id="postsortPreventNavModalText">Please add comments to all of the cards before going to the next step.</item>
 
-
        <!-- 14. MOBILE POSTSORT: comments - only displayed if showStep3 = TRUE in config.xml -->
        <item order="14-1" id="mobilePostsortHelpModalHead">Stage 4 of 5{{{br/}}} Post-Ranking Comments</item>
        <item order="14-2" id="mobilePostsortHelpModalText">Please comment on your rankings of these statements.</item>
@@ -185,77 +183,84 @@
         <item order="17-2" id="transferTextAbove">{{{h1}}}Ready to Submit{{{/h1}}}{{{br/}}}{{{br/}}} {{{h2}}}Please click the &quot;Submit Data&quot; button to transmit your results.{{{/h2}}}</item>
         <item order="17-3" id="btnTransfer">Submit Data</item>
         <item order="17-4" id="transferTextBelow">Please wait for the confirmation message that indicates your data have been sent to the server successfully.</item>
+        <item order="17-5" id="fallbackMessage1">Your device appears to be offline. Please reconnect to the internet and press 'Submit Data' again.</item>
+        
+        <!-- 18. MOBILE SUBMIT -->
+        <item order="18-1" id="mobileSortTitleBar">Submit Data</item>
+        <item order="18-2" id="checkInternetMessage">*** Error - Transmission Failure *** {{{br/}}} Please check your internet connection and click the &quot;Submit Data&quot; button again.</item>
+
+        <!-- 19. GOODBYE -->
+        <item order="19-1" id="goodbyeMessage">{{{div}}}Thank You!{{{/div}}} {{{br/}}}{{{div}}}You can now close the browser tab{{{/div}}}</item>   
+
+        <!-- 20. FALLBACK AND EMAIL -->
+        <item order="20-1" id="fallbackMessage2">Your device still appears to be offline. Please use the alternative submission option. No new upload was attempted.</item>
+        <item order="20-2" id="unableToConnect">Unable to connect to the database server</item>  
+        <item order="20-3" id="submitFailMessage2">First, please use the button below to copy your results to the clipboard.</item>  
+        <item order="20-4" id="clipboardResults">1. Copy Results to Clipboard</item>  
+        <item order="20-5" id="copiedText">Copied!</item>  
+        <item order="20-6" id="submitFailMessage">Next, click the button below to open your email client and then paste your results into the body of the email.</item>  
+        <item order="20-7" id="btnTransferEmail">2. Open Email Client</item>
+        <item order="20-8" id="submitFailMessage3">After sending the email, please also download your results to your computer as a backup.</item>  
+        <item order="20-9" id="downloadResultsButtonText">3. Download Results</item>  
+        <item order="20-10" id="emailSubjectText">Quince Q-sort results</item>
+
+        <!-- 21. MOBILE FALLBACK -->
+        <item order="21-1" id="recoveryIntro">Save your results to your phone. Then choose an alternative method below for one final attempt to send your survey results.</item>
+        <item order="21-2" id="mobileDownloadResultsButtonText">Download Results</item>  
+        <item order="21-3" id="alternativeMethod1">Alternative Method 1</item>
+        <item order="21-4" id="recoveryShareStep1">Step 1: Copy email address</item>
+        <item order="21-5" id="recoveryEmailCopied">Copied!</item>
+        <item order="21-6" id="recoveryShareStep2">Step 2: Click share button</item>
+        <item order="21-7" id="recoveryShareStepsHint">Choose your email app, paste the copied address into the 'To:' field, and send the attached results file.</item>
+        <item order="21-8" id="alternativeMethod2">Alternative Method 2</item>
+        <item order="21-9" id="mobileClipboardResults">Step 1. Copy Results to Clipboard</item>  
+        <item order="21-10" id="recoveryOpenEmail">Step 2. Open email draft</item>
+        <item order="21-11" id="recoveryPasteHint">Copy the results first, then open the draft, paste the results and press Send.</item>
+        <item order="21-12" id="recoveryKeepPageOpen">Please keep this page open until you have sent or saved your results.</item>
+
+        <!-- 22. LINKING -->
+        <item order="22-1" id="linkedProjectMessage">Please click the button to begin the next Q sort</item>   
+        <item order="22-2" id="linkedProjectBtnMessage">Begin Next Q sort</item>   
+
+        <!-- 23. ERROR MESSAGES -->
+        <item order="23-1" id="submissionUncertainHeading">Upload not confirmed</item>
+        <item order="23-2" id="recoveryUncertainNotice">Save a copy of your results. Check with the researcher before sending them again to avoid duplicates.</item>
+        <item order="23-3" id="recoveryNoResults">The results could not be prepared for recovery. Please keep this page open and contact the researcher.</item>
+        <item order="23-4" id="recoveryDownloadRequested">Download requested. Check that the results file was saved.</item>
+        <item order="23-5" id="downloadRecoveryError">Unable to download results. Please use another recovery option.</item>
+        <item order="23-6" id="recoverySendEmail">Send results by email</item>
+        <item order="23-7" id="recoveryPrefilledEmailHint">Opens an email draft with the results included. Review it and press Send.</item>
+        <item order="23-8" id="recoveryShareFile">Share results file</item>
+        <item order="23-9" id="recoveryShareHint">Choose your email app to attach the results file, or save it to your device.</item>
+        <item order="23-10" id="recoveryShareReturned">Sharing was requested. Please confirm that the file was saved or the email was sent.</item>
+        <item order="23-11" id="recoveryShareError">Unable to share the file. Please try copying or downloading the results instead.</item>
+        <item order="23-12" id="recoveryResultsCopied">All results copied. You can now paste them into an email draft.</item>
+        <item order="23-13" id="recoveryEmailOpened">If an email draft opened, review it and send it. If not, try sharing, copying or downloading your results.</item>
+        <item order="23-14" id="invalidResearcherEmail">No valid researcher email address is configured. Please save your results.</item>
+        <item order="23-15" id="recoveryEmailUnavailable">An email draft could not be prepared. Use the researcher’s address and another recovery option.</item>
+
+        <!-- 24. LOCAL DATA COLLECTION -->  
+        <item order="24-1" id="localHeader">Offline Q-sort Control Panel</item>
+        <item order="24-2" id="partIdText">Participant Name</item>
+        <item order="24-3" id="usercodeText">Usercode</item>
+        <item order="24-4" id="localStartButtonText">Start Q-sort</item>
+        <item order="24-5" id="localDeleteButtonText">Delete</item>
+        <item order="24-6" id="localDownloadButtonText">Save Q-sort Data to Disk</item>
+        <item order="24-7" id="storedQsortsHeaderText">Stored Q-sorts</item>
+        <item order="24-8" id="localDeleteModalHead">Delete Data Stored in Browser?</item>
+        <item order="24-9" id="localDeleteModalText">This will delete the participant Q-sort data that is currently stored in the browser. You would usually only do this when you are starting a new project.{{{br}}}{{{br}}}{{{b}}}CAUTION - Deleted data cannot be recovered.{{{/b}}} {{{br}}}{{{br}}} {{{center}}}{{{/center}}}</item>
+        <item order="24-10" id="localParticipantsText">Participants</item>
+        <item order="24-11" id="localSaveDataButton">Save Participant Data to Browser Memory</item>
+        <item order="24-12" id="localSubmitSuccessModalHeader">Success</item>
+        <item order="24-13" id="localSubmitSuccessModalText">Participant Q sort data have been successfully saved to browser memory</item>
+        <item order="24-14" id="localSaveBeforeDeleteModalHeader">Delete Disabled</item>
+        <item order="24-15" id="localSaveBeforeDeleteModalText">Save Q sort Data to Disk before deleting.</item>
+        <item order="24-16" id="returnToLocalPanelButtonText">Return to Control Panel</item>
         <item order="17-5" id="transferOkModalHeader">Success - The data have been sent to the server.</item>   
         <item order="17-6" id="transferOkModalText">Thank you for using Quince!{{{br/}}}{{{br/}}}You can now close your browser tab.</item>
         <item order="17-7" id="transferFailModalHeader">Connection to server failed</item>   
-        <item order="17-8" id="transferFailModalText">Please try again in a few moments.</item>   
+        <item order="17-8" id="transferFailModalText">Please try again in a few moments.</item>
         <item order="17-9" id="fallbackMessage">Data transmission has failed. Please download the results and email them as an attachment to ken.q.tools@gmail.com. Thank you!</item>   
-        <item order="17-10" id="btnDownload">Download</item>   
-        <item order="17-11" id="fallbackMessage1">Your device appears to be offline. Please reconnect to the internet and press 'Submit Data' again.</item>
-        <item order="17-12" id="fallbackMessage2">Your device still appears to be offline. Please use the alternative submission option. No new upload was attempted.</item>
-        <item order="17-13" id="goodbyeMessage">{{{div}}}Thank You!{{{/div}}} {{{br/}}}{{{div}}}You can now close the browser tab{{{/div}}}</item>   
-
-        <!-- 18. MOBILE SUBMIT -->
-        <item order="18-1" id="mobileSortTitleBar">Submit Data</item>
-
-        <!-- 19. EMAIL -->
-        <item order="19-1" id="checkInternetMessage">*** Error - Transmission Failure *** {{{br/}}} Please check your internet connection and click the &quot;Submit Data&quot; button again.</item>
-        <item order="19-2" id="unableToConnect">Unable to connect to the database server</item>  
-        <item order="19-3" id="submitFailMessage2">First, please use the button below to copy your results to the clipboard.</item>  
-        <item order="19-4" id="clipboardResults">1. Copy Results to Clipboard</item>  
-        <item order="19-5" id="copiedText">Copied!</item>  
-        <item order="19-6" id="submitFailMessage">Next, click the button below to open your email client and then paste your results into the body of the email.</item>  
-        <item order="19-7" id="btnTransferEmail">2. Open Email Client</item>
-        <item order="19-8" id="submitFailMessage3">After sending the email, please also download your results to your computer as a backup.</item>  
-        <item order="19-9" id="downloadResultsButtonText">3. Download Results</item>  
-        <item order="19-10" id="emailSubjectText">Quince Q-sort results</item>
-        <item order="19-11" id="alternativeMethod1">Alternative Method 1</item>
-        <item order="19-12" id="recoveryShareStep1">Step 1: Copy email address</item>
-        <item order="19-13" id="recoveryCopyEmail">Copy email address</item>
-        <item order="19-14" id="recoveryEmailCopied">Email address copied.</item>
-        <item order="19-15" id="submissionUncertainHeading">Upload not confirmed</item>
-        <item order="19-16" id="recoveryUncertainNotice">Save a copy of your results. Check with the researcher before sending them again to avoid duplicates.</item>
-        <item order="19-17" id="recoveryIntro">Save your results to your phone. Then choose an alternative method below for one final attempt to send your survey results.</item>
-        <item order="19-18" id="recoveryNoResults">The results could not be prepared for recovery. Please keep this page open and contact the researcher.</item>
-        <item order="19-19" id="recoveryDownloadRequested">Download requested. Check that the results file was saved.</item>
-        <item order="19-20" id="downloadRecoveryError">Unable to download results. Please use another recovery option.</item>
-        <item order="19-21" id="recoverySendEmail">Send results by email</item>
-        <item order="19-22" id="recoveryPrefilledEmailHint">Opens an email draft with the results included. Review it and press Send.</item>
-        <item order="19-23" id="recoveryShareStep2">Step 2: Click share button</item>
-        <item order="19-24" id="recoveryShareFile">Share results file</item>
-        <item order="19-25" id="recoveryShareStepsHint">Choose your email app, paste the copied address into the To field, and send the attached results file. You can also save the file to your device.</item>
-        <item order="19-26" id="recoveryShareHint">Choose your email app to attach the results file, or save it to your device.</item>
-        <item order="19-27" id="recoveryShareReturned">Sharing was requested. Please confirm that the file was saved or the email was sent.</item>
-        <item order="19-28" id="recoveryShareError">Unable to share the file. Please try copying or downloading the results instead.</item>
-        <item order="19-29" id="alternativeMethod2">Alternative Method 2</item>
-        <item order="19-30" id="recoveryResultsCopied">All results copied. You can now paste them into an email draft.</item>
-        <item order="19-31" id="recoveryOpenEmail">Step 2. Open email draft</item>
-        <item order="19-32" id="recoveryPasteHint">Copy the results first, then open the draft, paste the results and press Send.</item>
-        <item order="19-33" id="recoveryEmailOpened">If an email draft opened, review it and send it. If not, try sharing, copying or downloading your results.</item>
-        <item order="19-34" id="invalidResearcherEmail">No valid researcher email address is configured. Please save your results.</item>
-        <item order="19-35" id="recoveryEmailUnavailable">An email draft could not be prepared. Use the researcher’s address and another recovery option.</item>
-        <item order="19-36" id="recoveryKeepPageOpen">Please keep this page open until you have sent or saved your results.</item>
-
-        <!-- 20. LINKING -->
-        <item order="20-1" id="linkedProjectMessage">Please click the button to begin the next Q sort</item>   
-         <item order="20-2" id="linkedProjectBtnMessage">Begin Next Q sort</item>   
-
-        <!-- 21. LOCAL DATA COLLECTION -->  
-        <item order="21-1" id="localHeader">Offline Q-sort Control Panel</item>
-        <item order="21-2" id="partIdText">Participant Name</item>
-        <item order="21-3" id="usercodeText">Usercode</item>
-        <item order="21-4" id="localStartButtonText">Start Q-sort</item>
-        <item order="21-5" id="localDeleteButtonText">Delete</item>
-        <item order="21-6" id="localDownloadButtonText">Save Q-sort Data to Disk</item>
-        <item order="21-7" id="storedQsortsHeaderText">Stored Q-sorts</item>
-        <item order="21-8" id="localDeleteModalHead">Delete Data Stored in Browser?</item>
-        <item order="21-9" id="localDeleteModalText">This will delete the participant Q-sort data that is currently stored in the browser. You would usually only do this when you are starting a new project.{{{br}}}{{{br}}}{{{b}}}CAUTION - Deleted data cannot be recovered.{{{/b}}} {{{br}}}{{{br}}} {{{center}}}{{{/center}}}</item>
-        <item order="21-10" id="localParticipantsText">Participants</item>
-        <item order="21-11" id="localSaveDataButton">Save Participant Data to Browser Memory</item>
-        <item order="21-12" id="localSubmitSuccessModalHeader">Success</item>
-        <item order="21-13" id="localSubmitSuccessModalText">Participant Q sort data have been successfully saved to browser memory</item>
-        <item order="21-14" id="localSaveBeforeDeleteModalHeader">Delete Disabled</item>
-        <item order="21-15" id="localSaveBeforeDeleteModalText">Save Q sort Data to Disk before deleting.</item>
-        <item order="21-16" id="returnToLocalPanelButtonText">Return to Control Panel</item>
+        <item order="17-10" id="btnDownload">Download</item>
 
    </language>
